@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House Master</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#16213a;--line:#24314f;--text:#e6ecf7;--mute:#8a98b5;--acc:#4f8cff;--ok:#2ecc8f;--warn:#f5b342;--err:#ff5d6c;--on:#ffd166}
+*{box-sizing:border-box}
+a{color:#8fb4ff}a:hover{color:#c3d6ff}a.btn{text-decoration:none;color:#fff}a.btn.sec{color:var(--text)}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+.pill{padding:2px 9px;border-radius:99px;font-size:12px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.pill.ok{color:var(--ok);border-color:#1f5f47}.pill.err{color:var(--err);border-color:#6a2730}.pill.warn{color:var(--warn);border-color:#6b5420}
+.sp{flex:1}
+nav{display:flex;gap:2px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;color:var(--mute);padding:10px 12px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.act{color:var(--text);border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section{display:none}section.act{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.card h3{font-size:13px;margin:12px 0 6px;color:var(--mute);font-weight:500}
+.banner{background:#1c2a4d;border:1px solid var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.banner.warn{background:#3a2e12;border-color:var(--warn)}
+.grid{display:grid;gap:6px}
+.io{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:12px;text-align:center;cursor:default;position:relative;min-height:44px}
+.cell b{display:block;font-size:12px}
+.cell small{display:block;color:var(--mute);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.used{border-color:#35548f}
+.cell.on{background:#3b3413;border-color:var(--on);color:var(--on)}
+.cell.on small{color:#e8d48d}
+.cell.click{cursor:pointer}
+.cell .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--on);border-radius:0 0 0 8px}
+.devs{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.dev{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dev .top{display:flex;align-items:center;gap:8px}
+.dev .top span{flex:1;font-weight:500}
+.dev .meta{color:var(--mute);font-size:12px;margin-top:2px}
+.dev input[type=range]{width:100%;margin-top:8px}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#2a3553;border-radius:99px;transition:.15s;cursor:pointer}
+.sw i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#cfd8ea;border-radius:50%;transition:.15s}
+.sw input:checked+i{background:var(--acc)}.sw input:checked+i:before{transform:translateX(18px)}
+label.f{display:block;margin:8px 0 3px;color:var(--mute);font-size:12px}
+input[type=text],input[type=password],input[type=number],select{width:100%;background:#0d1628;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 9px;font-size:14px}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-size:14px;cursor:pointer}
+.btn.sec{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.red{background:#a8323e}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{color:var(--mute);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:#1d2b4a;border:1px solid #35548f;border-radius:99px;padding:2px 4px 2px 10px;font-size:12px;display:flex;align-items:center;gap:4px}
+.chip button{background:none;border:0;color:var(--mute);cursor:pointer;font-size:14px;padding:0 4px}
+.chip.on{border-color:var(--on);color:var(--on)}
+.mute{color:var(--mute)}.small{font-size:12px}
+.err{color:var(--err)}.okc{color:var(--ok)}
+.learn{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+#savebar{display:none;position:sticky;bottom:0;background:#3a2e12;border-top:1px solid var(--warn);padding:10px 16px;align-items:center;gap:10px;z-index:5}
+#savebar.show{display:flex}
+#toast{position:fixed;right:16px;bottom:70px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:none;max-width:420px;z-index:9}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px;z-index:8}
+.modal.show{display:flex}
+.modal .card{width:100%;max-width:620px}
+.nets{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.nets div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between}
+.nets div:hover{background:var(--panel2)}
+progress{width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hname">House Master</h1>
+  <span class="pill" id="pnet">…</span>
+  <span class="pill" id="pmqtt">MQTT</span>
+  <span class="pill" id="phw">hardware</span>
+  <span class="sp"></span>
+  <span class="pill" id="pws">live</span>
+</header>
+<nav id="nav">
+  <button data-t="live" class="act">Stare</button>
+  <button data-t="devs">Dispozitive</button>
+  <button data-t="sens">Senzori</button>
+  <button data-t="mb">Modbus</button>
+  <button data-t="net">Rețea</button>
+  <button data-t="mqtt">MQTT</button>
+  <button data-t="sys">Sistem</button>
+</nav>
+<main>
+  <div id="setupBanner" class="banner" style="display:none">
+    <b>Mod configurare.</b> Placa nu e încă legată la rețea. Alege WiFi sau LAN în tabul <b>Rețea</b>, salvează, iar placa repornește și se conectează.
+  </div>
+
+  <!-- ============ LIVE ============ -->
+  <section id="t-live" class="act">
+    <div class="card"><h2>Dispozitive</h2><div class="grid devs" id="liveDevs"></div>
+      <div class="mute small" id="noDevs" style="display:none">Niciun dispozitiv configurat încă. Mergi la <b>Dispozitive</b> → Adaugă.</div></div>
+    <div class="card"><h2>Intrări</h2><div id="inMap"></div>
+      <div class="mute small" style="margin-top:8px">Galben = intrare activă acum. Sub fiecare intrare apare dispozitivul care o folosește.</div></div>
+    <div class="card"><h2>Ieșiri</h2><div id="outMap"></div>
+      <div class="mute small" style="margin-top:8px">Ieșirile libere pot fi testate cu click (setezi o valoare temporară).</div></div>
+    <div class="card"><h2>Intrări analogice</h2><div class="grid io" id="aiMap"></div></div>
+  </section>
+
+  <!-- ============ DEVICES ============ -->
+  <section id="t-devs">
+    <div class="card"><h2>Dispozitive (ieșiri comandate)</h2>
+      <table><thead><tr><th>Nume</th><th>Tip</th><th>Ieșire</th><th>Intrări</th><th></th></tr></thead><tbody id="devTable"></tbody></table>
+      <div class="acts"><button class="btn" onclick="editDev(-1)">+ Adaugă dispozitiv</button></div>
+    </div>
+  </section>
+
+  <!-- ============ SENSORS ============ -->
+  <section id="t-sens">
+    <div class="card"><h2>Intrări trimise în Home Assistant</h2>
+      <div class="mute small">Opțional: orice intrare poate apărea în HA ca binary_sensor (contact ușă, buton, prezență etc.), independent de dispozitive.</div>
+      <table><thead><tr><th>Nume</th><th>Intrare</th><th>Clasă HA</th><th></th></tr></thead><tbody id="senTable"></tbody></table>
+      <div class="acts"><button class="btn" onclick="editSen(-1)">+ Adaugă senzor</button></div>
+    </div>
+  </section>
+
+  <!-- ============ MODBUS ============ -->
+  <section id="t-mb">
+    <div class="acts" style="margin:0 0 14px">
+      <button class="btn sm" data-mt="tpl" onclick="mbTab('tpl')">Șabloane</button>
+      <button class="btn sec sm" data-mt="scan" onclick="mbTab('scan')">Scanare &amp; citire</button>
+      <button class="btn sec sm" data-mt="bus" onclick="mbTab('bus')">Dispozitive pe bus &amp; zone</button>
+    </div>
+
+    <!-- templates -->
+    <div id="mb-tpl">
+      <div class="row" style="grid-template-columns:minmax(200px,260px) minmax(0,1fr);align-items:start">
+        <div>
+          <div class="mute small" style="margin-bottom:6px">ȘABLOANE (modele de dispozitiv)</div>
+          <div id="tplList" class="grid" style="gap:6px"></div>
+          <div class="acts"><button class="btn sm" onclick="tplNew()">+ Șablon nou</button>
+            <label class="btn sec sm">Importă JSON<input type="file" accept=".json" style="display:none" onchange="tplImport(this)"></label></div>
+          <div class="mute small" style="margin-top:8px">Un șablon descrie un model (din manual). Îl folosești apoi pentru oricâte adrese de pe bus.</div>
+        </div>
+        <div id="tplEditor"><div class="card mute">Alege un șablon din stânga sau creează unul nou.</div></div>
+      </div>
+    </div>
+
+    <!-- scan + manual -->
+    <div id="mb-scan" style="display:none">
+      <div class="card"><h2>1 · Cine e pe bus?</h2>
+        <div class="mute small">Placa întreabă fiecare adresă pe rând. Răspunde orice dispozitiv cu aceeași viteză și format, chiar dacă nu e configurat încă.</div>
+        <div class="row" style="margin-top:6px">
+          <div><label class="f">Viteză</label><select id="sc_baud"><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>2400</option><option>57600</option><option>115200</option></select></div>
+          <div><label class="f">Format</label><select id="sc_fmt"><option>8N1</option><option>8E1</option><option>8O1</option><option>8N2</option></select></div>
+          <div><label class="f">De la adresa</label><input type="number" id="sc_from" value="1" min="1" max="247"></div>
+          <div><label class="f">Până la</label><input type="number" id="sc_to" value="32" min="1" max="247"></div>
+          <div><label class="f">Timeout (ms)</label><input type="number" id="sc_to_ms" value="100" min="20" max="1000"></div>
+        </div>
+        <div class="acts"><button class="btn" id="scBtn" onclick="mbScan()">Scanează</button><span id="scSt" class="mute small" style="align-self:center"></span></div>
+        <table style="margin-top:8px"><tbody id="scHits"></tbody></table>
+      </div>
+      <div class="card"><h2>2 · Citire manuală</h2>
+        <div class="mute small">Citești un bloc de registre și vezi fiecare valoare în mai multe forme, ca să o recunoști în manual. Folosește setările bus-ului din „Dispozitive pe bus”.</div>
+        <div class="row" style="margin-top:6px">
+          <div><label class="f">Adresă</label><input type="number" id="rd_addr" value="1" min="1" max="247"></div>
+          <div><label class="f">Funcție</label><select id="rd_fc"><option value="3">03 holding</option><option value="4">04 input</option><option value="1">01 coils</option><option value="2">02 discrete</option></select></div>
+          <div><label class="f">De la registrul</label><input type="text" id="rd_start" value="0x0000"></div>
+          <div><label class="f">Câte</label><input type="number" id="rd_count" value="8" min="1" max="64"></div>
+        </div>
+        <div class="acts"><button class="btn" onclick="mbRead()">Citește</button>
+          <label class="small" style="align-self:center"><input type="checkbox" id="rd_live" onchange="mbLive()"> repetă la 1 s (ce se schimbă se aprinde)</label>
+          <span id="rdSt" class="mute small" style="align-self:center"></span></div>
+        <div style="overflow-x:auto"><table style="margin-top:8px;font-variant-numeric:tabular-nums"><thead><tr><th>Registru</th><th>Hex</th><th>U16</th><th>S16</th><th>×0.1</th><th>Biți (15…0)</th><th></th></tr></thead><tbody id="rdTable"></tbody></table></div>
+        <div class="mute small" id="rdLog" style="margin-top:6px;font-family:ui-monospace,monospace"></div>
+      </div>
+      <div class="card"><h2>3 · Scriere manuală</h2>
+        <div class="row">
+          <div><label class="f">Adresă</label><input type="number" id="wr_addr" value="1" min="1" max="247"></div>
+          <div><label class="f">Funcție</label><select id="wr_fc"><option value="6">06 un registru</option><option value="16">16 două registre</option><option value="5">05 coil</option></select></div>
+          <div><label class="f">Registru</label><input type="text" id="wr_reg" value="0x0000"></div>
+          <div><label class="f">Valoare (brută)</label><input type="text" id="wr_val" placeholder="ex. 225 sau 1,0"></div>
+        </div>
+        <div class="acts"><button class="btn red" onclick="mbWrite()">Scrie</button><span id="wrSt" class="mute small" style="align-self:center"></span></div>
+        <div class="mute small" id="wrLog" style="margin-top:6px;font-family:ui-monospace,monospace"></div>
+      </div>
+    </div>
+
+    <!-- bus devices + zones -->
+    <div id="mb-bus" style="display:none">
+      <div class="card"><h2>Bus RS485</h2>
+        <div class="row">
+          <div><label class="f">Viteză</label><select id="bus_baud" onchange="busChg()"><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
+          <div><label class="f">Format</label><select id="bus_fmt" onchange="busChg()"><option>8N1</option><option>8E1</option><option>8O1</option><option>8N2</option></select></div>
+          <div><label class="f">Timeout răspuns (ms)</label><input type="number" id="bus_to" min="30" max="2000" onchange="busChg()"></div>
+        </div>
+      </div>
+      <div class="card"><h2>Dispozitive pe bus</h2>
+        <div class="grid devs" id="mbDevs"></div>
+        <div class="acts"><button class="btn" onclick="editMbDev(-1)">+ Adaugă dispozitiv</button></div>
+      </div>
+      <div class="card"><h2>Zone încălzire</h2>
+        <div class="mute small">„Termostatul decide”: termostatul își comandă singur releul, placa citește doar dacă cere căldură (pentru centrală și pompă). „Placa decide”: termostatul e doar senzor + setpoint, iar placa comandă circuitul printr-un releu.</div>
+        <div style="overflow-x:auto"><table style="margin-top:8px"><thead><tr><th>Zonă</th><th>Termostat</th><th>Mod</th><th>Ieșire</th><th>Acum</th><th></th></tr></thead><tbody id="zoneTable"></tbody></table></div>
+        <div class="acts"><button class="btn" onclick="editZone(-1)">+ Zonă</button></div>
+        <h3>Centrală și pompă</h3>
+        <div class="row">
+          <div><label class="f">Cerere centrală (releu cât timp o zonă încălzește)</label><select id="ht_dem" onchange="heatChg()"></select></div>
+          <div><label class="f">Pompă circulație</label><select id="ht_pump" onchange="heatChg()"></select></div>
+          <div><label class="f">Pompa mai merge după ultima zonă (s)</label><input type="number" id="ht_delay" min="0" max="3600" onchange="heatChg()"></div>
+        </div>
+        <div class="small" id="heatNow" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NETWORK ============ -->
+  <section id="t-net">
+    <div class="card"><h2>Rețea</h2>
+      <label class="f">Conexiune</label>
+      <select id="n_mode" onchange="netVis()"><option value="wifi">WiFi</option><option value="eth">LAN (Ethernet)</option></select>
+      <div id="wifiBox">
+        <div class="row">
+          <div><label class="f">SSID</label><input type="text" id="n_ssid"></div>
+          <div><label class="f">Parolă WiFi <span id="n_passSet" class="mute"></span></label><input type="password" id="n_pass" placeholder="neschimbată"></div>
+        </div>
+        <div class="acts"><button class="btn sec sm" onclick="scan()">Caută rețele</button><span id="scanSt" class="mute small"></span></div>
+        <div class="nets" id="nets" style="display:none"></div>
+      </div>
+      <label class="f">Adresare</label>
+      <select id="n_dhcp" onchange="netVis()"><option value="1">DHCP (automat)</option><option value="0">IP fix</option></select>
+      <div class="row" id="staticBox">
+        <div><label class="f">IP</label><input type="text" id="n_ip" placeholder="192.168.0.50"></div>
+        <div><label class="f">Gateway</label><input type="text" id="n_gw" placeholder="192.168.0.1"></div>
+        <div><label class="f">Mască</label><input type="text" id="n_mask" placeholder="255.255.255.0"></div>
+        <div><label class="f">DNS</label><input type="text" id="n_dns" placeholder="(gateway)"></div>
+      </div>
+      <label class="f">Nume în rețea (mDNS)</label><input type="text" id="s_host" placeholder="housemaster">
+      <div class="mute small">Interfața va fi disponibilă și la <b>http://<span id="hostPrev">housemaster</span>.local</b></div>
+      <div class="acts"><button class="btn" onclick="saveNet()">Salvează rețeaua</button></div>
+      <div class="mute small" style="margin-top:10px">Dacă placa nu are rețea 60 s, pornește singură AP-ul de configurare <b id="apName">HouseMaster-XXXX</b> (parola <b>housemaster</b>, adresa 192.168.4.1). Același AP pornește și dacă ții apăsat butonul BOOT (IO0) 10 s.</div>
+    </div>
+  </section>
+
+  <!-- ============ MQTT ============ -->
+  <section id="t-mqtt">
+    <div class="card"><h2>MQTT / Home Assistant</h2>
+      <label class="f">MQTT</label>
+      <select id="m_en"><option value="1">Activat</option><option value="0">Dezactivat</option></select>
+      <div class="row">
+        <div><label class="f">Broker</label><input type="text" id="m_host" placeholder="192.168.0.197"></div>
+        <div><label class="f">Port</label><input type="number" id="m_port" value="1883"></div>
+        <div><label class="f">Utilizator</label><input type="text" id="m_user"></div>
+        <div><label class="f">Parolă <span id="m_passSet" class="mute"></span></label><input type="password" id="m_pass" placeholder="neschimbată"></div>
+        <div><label class="f">Prefix topicuri</label><input type="text" id="m_base" placeholder="housemaster"></div>
+        <div><label class="f">Prefix discovery HA</label><input type="text" id="m_disc" placeholder="homeassistant"></div>
+      </div>
+      <div class="mute small" style="margin-top:8px">Fiecare dispozitiv apare automat în HA (MQTT discovery) sub un singur device „<span id="mqName">House Master</span>”. Comenzi: <code id="mqEx">housemaster/&lt;id&gt;/set</code>.</div>
+      <div class="acts"><button class="btn" onclick="saveMqtt()">Salvează MQTT</button></div>
+    </div>
+  </section>
+
+  <!-- ============ SYSTEM ============ -->
+  <section id="t-sys">
+    <div class="card"><h2>General</h2>
+      <div class="row">
+        <div><label class="f">Nume placă (în HA)</label><input type="text" id="s_name"></div>
+        <div><label class="f">Parolă interfață (utilizator admin) <span id="s_adminSet" class="mute"></span></label><input type="password" id="s_admin" placeholder="neschimbată"></div>
+        <div><label class="f">Frecvență PWM PCA9685 (Hz)</label><input type="number" id="s_freq" min="24" max="1500"></div>
+      </div>
+      <div class="acts"><button class="btn" onclick="saveSys()">Salvează</button></div>
+    </div>
+    <div class="card"><h2>Hardware</h2><table><tbody id="chipTable"></tbody></table><div id="sysInfo" class="mute small" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Backup / restaurare</h2>
+      <div class="mute small">Backup-ul conține toată configurația fără parole.</div>
+      <div class="acts"><a class="btn sec" href="/api/backup">Descarcă backup</a>
+        <label class="btn sec">Restaurează din fișier<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
+    </div>
+    <div class="card"><h2>Actualizare firmware</h2>
+      <div class="mute small">Fișierul <code>firmware.bin</code> din <code>.pio/build/kc868_a4s/</code>.</div>
+      <div class="acts"><label class="btn sec">Alege firmware.bin<input type="file" accept=".bin" style="display:none" onchange="ota(this)"></label></div>
+      <progress id="otaP" value="0" max="100" style="display:none;margin-top:10px"></progress>
+    </div>
+    <div class="card"><h2>Repornire</h2>
+      <div class="acts">
+        <button class="btn sec" onclick="post('/api/reboot','Repornesc…')">Repornește</button>
+        <button class="btn sec" onclick="if(confirm('Repornesc în modul AP de configurare?'))post('/api/setup-ap','Repornesc în modul configurare…')">Mod configurare (AP)</button>
+        <button class="btn red" onclick="if(confirm('Ștergi TOATĂ configurația?'))post('/api/factory','Configurație ștearsă, repornesc…')">Resetare din fabrică</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="savebar"><span>Ai modificări nesalvate (dispozitive, senzori sau Modbus).</span><span class="sp"></span>
+  <button class="btn sec" onclick="discard()">Renunță</button><button class="btn" onclick="saveDevs()">Salvează pe placă</button></div>
+<div id="toast"></div>
+
+<!-- modbus device editor -->
+<div class="modal" id="mbDevModal"><div class="card">
+  <h2>Dispozitiv Modbus</h2>
+  <div class="row">
+    <div><label class="f">Nume</label><input type="text" id="md_name" oninput="if(mdAuto)$('md_id').value=slug(this.value)"></div>
+    <div><label class="f">ID</label><input type="text" id="md_id"></div>
+    <div><label class="f">Adresă Modbus</label><input type="number" id="md_addr" min="1" max="247"></div>
+    <div><label class="f">Șablon</label><select id="md_tpl"></select></div>
+  </div>
+  <div class="err" id="mdErr"></div>
+  <div class="acts"><button class="btn" onclick="mbDevOk()">OK</button><button class="btn sec" onclick="closeM('mbDevModal')">Anulează</button><button class="btn red" id="mdDel" onclick="mbDevDel()">Șterge</button></div>
+</div></div>
+
+<!-- zone editor -->
+<div class="modal" id="zoneModal"><div class="card">
+  <h2>Zonă încălzire</h2>
+  <div class="row">
+    <div><label class="f">Nume</label><input type="text" id="zn_name" oninput="if(znAuto)$('zn_id').value=slug(this.value)"></div>
+    <div><label class="f">ID</label><input type="text" id="zn_id"></div>
+    <div><label class="f">Termostat</label><select id="zn_dev"></select></div>
+    <div><label class="f">Cine decide</label><select id="zn_mode" onchange="zoneVis()"><option value="thermostat">Termostatul (releul lui intern)</option><option value="board">Placa (prin releu)</option></select></div>
+  </div>
+  <div id="znBoard">
+    <div class="row">
+      <div><label class="f">Ieșire</label><select id="zn_out" onchange="zoneVis()"></select></div>
+      <div id="znRegBox"><label class="f">Canal releu</label><select id="zn_reg"></select></div>
+      <div><label class="f">Histerezis (°C)</label><input type="number" id="zn_hyst" step="0.1" min="0.1" max="5"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div><label class="f">Dacă termostatul nu răspunde</label><select id="zn_fail"><option value="0">oprește zona</option><option value="20">20% din timp (anti-îngheț)</option><option value="30">30% din timp</option><option value="50">50% din timp</option></select></div>
+  </div>
+  <div class="mute small" id="znHint" style="margin-top:6px"></div>
+  <div class="err" id="znErr"></div>
+  <div class="acts"><button class="btn" onclick="zoneOk()">OK</button><button class="btn sec" onclick="closeM('zoneModal')">Anulează</button><button class="btn red" id="znDel" onclick="zoneDel()">Șterge</button></div>
+</div></div>
+
+<!-- device editor -->
+<div class="modal" id="devModal"><div class="card">
+  <h2 id="dmTitle">Dispozitiv</h2>
+  <div class="row">
+    <div><label class="f">Nume</label><input type="text" id="d_name" oninput="autoId()"></div>
+    <div><label class="f">ID (topic MQTT)</label><input type="text" id="d_id"></div>
+    <div><label class="f">Tip</label><select id="d_type" onchange="devVis()"><option value="switch">Comutator (on/off)</option><option value="dimmer">Dimmer</option></select></div>
+    <div><label class="f">Ieșire</label><select id="d_out"></select></div>
+  </div>
+  <div id="swBox">
+    <div class="row">
+      <div><label class="f">Tip întrerupător</label><select id="d_mode">
+        <option value="push">Buton cu revenire (apăsare = comută)</option>
+        <option value="latch">Întrerupător clasic (fiecare schimbare comută)</option>
+        <option value="follow">Urmărește intrarea (ON cât timp e activă)</option></select></div>
+      <div><label class="f">În Home Assistant apare ca</label><select id="d_ha"><option value="light">Lumină</option><option value="switch">Switch</option></select></div>
+    </div>
+  </div>
+  <label class="f" id="inALabel">Intrări</label>
+  <div class="chips" id="inA"></div>
+  <div id="dimBox">
+    <label class="f">Butoane „jos” <span class="mute">(lasă gol pentru dimmer cu un singur buton: apăsare lungă alternează sus/jos)</span></label>
+    <div class="chips" id="inB"></div>
+    <div class="row">
+      <div><label class="f">Pas dim (%)</label><input type="number" id="d_step" min="1" max="50"></div>
+      <div><label class="f">Interval pas (ms)</label><input type="number" id="d_tick" min="20" max="2000"></div>
+      <div><label class="f">Apăsare lungă după (ms)</label><input type="number" id="d_long" min="150" max="3000"></div>
+      <div><label class="f">Ieșire minimă (%)</label><input type="number" id="d_min" min="0" max="99"></div>
+      <div><label class="f">Ieșire maximă (%)</label><input type="number" id="d_max" min="1" max="100"></div>
+      <div><label class="f">Curbă (gamma)</label><input type="number" id="d_gamma" step="0.1" min="0.3" max="4"></div>
+    </div>
+    <div class="mute small">Ieșirea 0-10V a A4S nu e liniară; dacă driverul LED aprinde abia de la x%, pune „ieșire minimă” = x.</div>
+  </div>
+  <label class="f"><input type="checkbox" id="d_restore"> Revine la ultima stare după o pană de curent</label>
+  <div class="err" id="dmErr"></div>
+  <div class="acts"><button class="btn" onclick="devOk()">OK</button><button class="btn sec" onclick="closeM('devModal')">Anulează</button></div>
+</div></div>
+
+<!-- sensor editor -->
+<div class="modal" id="senModal"><div class="card">
+  <h2>Senzor</h2>
+  <div class="row">
+    <div><label class="f">Nume</label><input type="text" id="e_name" oninput="autoIdS()"></div>
+    <div><label class="f">ID</label><input type="text" id="e_id"></div>
+    <div><label class="f">Clasă HA</label><select id="e_cls">
+      <option value="">(niciuna)</option><option>door</option><option>window</option><option>garage_door</option><option>motion</option><option>occupancy</option><option>opening</option><option>moisture</option><option>smoke</option><option>power</option><option>problem</option></select></div>
+  </div>
+  <label class="f">Intrare</label><div class="chips" id="senIn"></div>
+  <div class="err" id="smErr"></div>
+  <div class="acts"><button class="btn" onclick="senOk()">OK</button><button class="btn sec" onclick="closeM('senModal')">Anulează</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let HW=null, ST=null, CFG=null, SAVED=null, DIRTY=false;
+let INS='', DEVST={}, OUT=[];
+let ws=null, learnCb=null, learnBase='';
+let editIdx=-1, edit=null, senIdx=-1, sedit=null;
+
+// ---------------------------------------------------------------- utils
+function toast(msg,err){const t=$('toast');t.textContent=msg;t.style.borderColor=err?'var(--err)':'var(--line)';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',err?6000:3000)}
+async function api(url,opt){const r=await fetch(url,opt);let j=null;try{j=await r.json()}catch(e){}if(!r.ok&&!(j&&j.err))throw new Error('HTTP '+r.status);return j}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function slug(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,32)}
+function inIdx(n){return HW.inputs.indexOf(n)}
+function setDirty(v){DIRTY=v;$('savebar').classList.toggle('show',v)}
+function closeM(id){$(id).classList.remove('show');stopLearn()}
+async function post(url,msg){try{await api(url,{method:'POST'});toast(msg);setTimeout(()=>location.reload(),6000)}catch(e){toast(e.message,1)}}
+
+// who uses what
+function usage(){const ins={},outs={};
+  (CFG.devices||[]).forEach(d=>{outs[d.out]=d.name;(d.in||[]).forEach(i=>(ins[i]=ins[i]||[]).push(d.name+(d.type=='dimmer'&&(d.in2||[]).length?' ▲':'')));(d.in2||[]).forEach(i=>(ins[i]=ins[i]||[]).push(d.name+' ▼'))});
+  (CFG.sensors||[]).forEach(s=>(ins[s.in]=ins[s.in]||[]).push('HA: '+s.name));
+  (CFG.zones||[]).forEach(z=>{if(z.mode=='board'&&z.out)outs[z.out]='Zonă '+z.name});
+  const h=CFG.heat||{};if(h.demand)outs[h.demand]='Cerere centrală';if(h.pump)outs[h.pump]='Pompă';
+  return {ins,outs}}
+
+// ---------------------------------------------------------------- nav
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.t==t));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('act',s.id=='t-'+t));if(t=='mb')renderMb()}
+
+// ---------------------------------------------------------------- render live
+function groups(){const g=[{n:'A4S – DI1…DI12',a:0,b:12}];for(let m=0;m<5;m++)g.push({n:'Extender – MCP23017 0x'+[0x20,0x21,0x23,0x25,0x26][m].toString(16)+' (X'+(m*14+1)+'…X'+(m*14+14)+')',a:12+m*14,b:26+m*14});return g}
+function renderInMap(){const u=usage();let h='';
+  for(const g of groups()){h+='<h3>'+g.n+'</h3><div class="grid io">';
+    for(let i=g.a;i<g.b;i++){const n=HW.inputs[i],us=u.ins[n];
+      h+='<div class="cell'+(us?' used':'')+(INS[i]=='1'?' on':'')+'" id="in_'+i+'" title="'+esc(us?us.join(', '):'liberă')+'"><b>'+n+'</b><small>'+esc(us?us.join(', '):'—')+'</small></div>'}
+    h+='</div>'}
+  $('inMap').innerHTML=h}
+function updInputs(){for(let i=0;i<INS.length;i++){const c=$('in_'+i);if(c)c.classList.toggle('on',INS[i]=='1')}
+  document.querySelectorAll('.chip[data-in]').forEach(c=>c.classList.toggle('on',INS[inIdx(c.dataset.in)]=='1'))}
+function renderOutMap(){const u=usage();let h='';
+  const gs=[['A4S – relee',0,4],['A4S – ieșiri 0-10V',4,12],['A4S – ieșiri PWM',12,20]];
+  for(const [n,a,b] of gs){h+='<h3>'+n+'</h3><div class="grid io">';
+    for(let i=a;i<b;i++){const o=HW.outputs[i],us=u.outs[o.id],d=OUT[i]||0;
+      h+='<div class="cell'+(us?' used':' click')+(d>0?' on':'')+'" id="out_'+i+'" '+(us?'':'onclick="testOut('+i+')"')+' title="'+esc(us||'liberă – click pentru test')+'"><b>'+o.id+'</b><small>'+esc(us||(o.kind=='relay'?'liberă':'liberă'))+'</small><div class="bar" style="width:'+(d*100).toFixed(0)+'%"></div></div>'}
+    h+='</div>'}
+  $('outMap').innerHTML=h}
+function updOutputs(){for(let i=0;i<OUT.length;i++){const c=$('out_'+i);if(!c)continue;c.classList.toggle('on',OUT[i]>0);const b=c.querySelector('.bar');if(b)b.style.width=(OUT[i]*100).toFixed(0)+'%'}}
+function testOut(i){const o=HW.outputs[i];let v;
+  if(o.kind=='relay'){v=OUT[i]>0?0:1}else{const p=prompt('Valoare pentru '+o.id+' (0-100%):',Math.round((OUT[i]||0)*100));if(p===null)return;v=Math.max(0,Math.min(100,+p))/100}
+  wsSend({c:'out',o:o.id,d:v})}
+function renderLiveDevs(){const ds=CFG.devices||[];$('noDevs').style.display=ds.length?'none':'block';
+  $('liveDevs').innerHTML=ds.map((d,i)=>{const s=DEVST[d.id]||{};return '<div class="dev"><div class="top"><span>'+esc(d.name)+'</span><label class="sw"><input type="checkbox" id="ld_'+i+'" '+(s.on?'checked':'')+' onchange="devCmd('+i+',this.checked)"><i></i></label></div>'+
+   '<div class="meta">'+d.out+' · '+(d.type=='dimmer'?'dimmer':'comutator')+'</div>'+(d.type=='dimmer'?'<input type="range" min="1" max="100" id="lv_'+i+'" value="'+Math.round((s.lv||1)*100)+'" onchange="devLvl('+i+',this.value)">':'')+'</div>'}).join('')}
+function updLiveDev(i,id){const s=DEVST[id];const c=$('ld_'+i);if(c)c.checked=!!s.on;const l=$('lv_'+i);if(l&&document.activeElement!==l)l.value=Math.round(s.lv*100)}
+function devIndexOnBoard(i){/* device index on board = index in SAVED config */const id=CFG.devices[i].id;return (SAVED.devices||[]).findIndex(d=>d.id==id)}
+function devCmd(i,on){const bi=devIndexOnBoard(i);if(bi<0){toast('Salvează întâi configurația',1);return}wsSend({c:'dev',i:bi,on:on?1:0})}
+function devLvl(i,v){const bi=devIndexOnBoard(i);if(bi<0){toast('Salvează întâi configurația',1);return}wsSend({c:'dev',i:bi,lv:v/100})}
+function renderAI(){const a=(ST&&ST.ai)||[];$('aiMap').innerHTML=a.map((v,i)=>'<div class="cell"><b>AI'+(i+1)+'</b><small>'+v+' ('+(v/4095*3.3).toFixed(2)+' V la pin)</small></div>').join('')}
+
+// ---------------------------------------------------------------- status
+function renderStatus(){if(!ST)return;
+  const pn=$('pnet');pn.textContent=ST.setup?'configurare · '+ST.apSsid:(ST.online?(ST.mode=='eth'?'LAN':'WiFi '+ST.rssi+' dBm')+' · '+ST.ip:'fără rețea'+(ST.ap?' · AP '+ST.apSsid:''));
+  pn.className='pill '+(ST.setup?'warn':ST.online?'ok':'err');
+  const pm=$('pmqtt');pm.textContent='MQTT '+ST.mqtt;pm.className='pill '+(ST.mqtt=='conectat'?'ok':ST.mqtt=='dezactivat'?'':'err');
+  const bad=(ST.chips||[]).filter(c=>!c.ok);const ph=$('phw');ph.textContent=bad.length?bad.length+' cipuri lipsă':'hardware OK';ph.className='pill '+(bad.length?'err':'ok');ph.title=bad.map(c=>c.name).join(', ');
+  $('setupBanner').style.display=ST.setup?'block':'none';$('apName').textContent=ST.apSsid||'';
+  $('chipTable').innerHTML=(ST.chips||[]).map(c=>'<tr><td>0x'+c.addr.toString(16)+'</td><td>'+esc(c.name)+'</td><td class="'+(c.ok?'okc':'err')+'">'+(c.ok?'OK':'lipsă')+'</td></tr>').join('');
+  $('sysInfo').textContent='Firmware '+ST.fw+' · ID '+ST.uid+' · MAC '+ST.mac+' · uptime '+fmtUp(ST.up)+' · RAM liber '+Math.round(ST.heap/1024)+' kB';
+  renderAI()}
+function fmtUp(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'z ':'')+h+'h '+m+'m'}
+
+// ---------------------------------------------------------------- websocket
+function wsSend(o){if(ws&&ws.readyState==1)ws.send(JSON.stringify(o))}
+function wsOpen(){ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen=()=>{$('pws').textContent='live';$('pws').className='pill ok'};
+  ws.onclose=()=>{$('pws').textContent='offline';$('pws').className='pill err';setTimeout(wsOpen,2000)};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.t=='in'){const old=INS;INS=m.v;updInputs();if(learnCb&&old)for(let i=0;i<INS.length;i++)if(INS[i]=='1'&&learnBase[i]!='1'){const cb=learnCb;stopLearn();cb(HW.inputs[i]);break}if(learnCb)learnBase=INS}
+    else if(m.t=='dev'){(m.d||[]).forEach(x=>{DEVST[x.id]={on:x.on,lv:x.lv};const i=(CFG.devices||[]).findIndex(d=>d.id==x.id);if(i>=0)updLiveDev(i,x.id)});if(m.out){OUT=m.out;updOutputs()}}
+    else if(m.t=='st'){ST=m;renderStatus()}
+    else if(m.t=='mb'){MBST=m;if($('t-mb').classList.contains('act')){renderMbDevs();renderZones()}}}}
+
+// ---------------------------------------------------------------- learn
+function startLearn(cb,btn){stopLearn();learnCb=cb;learnBase=INS;learnBtn=btn;btn.classList.add('learn');btn.textContent='apasă butonul…'}
+let learnBtn=null;
+function stopLearn(){learnCb=null;if(learnBtn){learnBtn.classList.remove('learn');learnBtn.textContent='Învață';learnBtn=null}}
+
+// ---------------------------------------------------------------- device table / editor
+function renderDevTable(){const ds=CFG.devices||[];
+  $('devTable').innerHTML=ds.length?ds.map((d,i)=>'<tr><td><b>'+esc(d.name)+'</b><div class="mute small">'+esc(d.id)+'</div></td><td>'+(d.type=='dimmer'?'Dimmer':'Comutator · '+{push:'buton',latch:'întrerupător',follow:'urmărește'}[d.mode||'push'])+'</td><td>'+d.out+'</td><td class="small">'+(d.in||[]).join(', ')+((d.in2||[]).length?' ▲ / '+d.in2.join(', ')+' ▼':'')+'</td><td style="text-align:right;white-space:nowrap"><button class="btn sec sm" onclick="editDev('+i+')">Editează</button> <button class="btn sec sm" onclick="delDev('+i+')">✕</button></td></tr>').join(''):'<tr><td colspan="5" class="mute">Niciun dispozitiv.</td></tr>'}
+function delDev(i){if(!confirm('Ștergi '+CFG.devices[i].name+'?'))return;CFG.devices.splice(i,1);setDirty(true);renderAll()}
+function editDev(i){editIdx=i;edit=i>=0?clone(CFG.devices[i]):{id:'',name:'',type:'switch',out:'',in:[],in2:[],mode:'push',ha:'light',step:5,tick:100,long:400,min:0,max:100,gamma:1,restore:true};
+  edit._autoId=i<0;$('dmTitle').textContent=i>=0?'Editează dispozitiv':'Dispozitiv nou';
+  $('d_name').value=edit.name;$('d_id').value=edit.id;$('d_type').value=edit.type;$('d_mode').value=edit.mode||'push';$('d_ha').value=edit.ha||'light';
+  ['step','tick','long','min','max','gamma'].forEach(k=>$('d_'+k).value=edit[k]!=null?edit[k]:{step:5,tick:100,long:400,min:0,max:100,gamma:1}[k]);
+  $('d_restore').checked=edit.restore!==false;$('dmErr').textContent='';devVis();$('devModal').classList.add('show')}
+function autoId(){if(edit&&edit._autoId)$('d_id').value=slug($('d_name').value)}
+function devVis(){const t=$('d_type').value;edit.type=t;$('swBox').style.display=t=='switch'?'block':'none';$('dimBox').style.display=t=='dimmer'?'block':'none';
+  $('inALabel').textContent=t=='dimmer'?'Butoane „sus” (sau butonul unic)':'Intrări (mai multe = comandă din mai multe locuri)';
+  if(t=='switch')edit.in2=[];fillOut();renderChips()}
+function fillOut(){const u=usage();const t=$('d_type').value;const cur=edit.out;
+  $('d_out').innerHTML='<option value="">— alege —</option>'+HW.outputs.map(o=>{const busy=u.outs[o.id]&&o.id!=(editIdx>=0?CFG.devices[editIdx].out:'');const ok=t=='switch'||o.kind!='relay';
+    return ok?'<option value="'+o.id+'"'+(busy?' disabled':'')+(o.id==cur?' selected':'')+'>'+o.id+' ('+(o.kind=='relay'?'releu':o.kind)+')'+(busy?' – '+esc(u.outs[o.id]):'')+'</option>':''}).join('')}
+function chipList(arr,key){return arr.map((n,k)=>'<span class="chip'+(INS[inIdx(n)]=='1'?' on':'')+'" data-in="'+n+'">'+n+'<button onclick="rmIn(\''+key+'\','+k+')">×</button></span>').join('')+
+  '<select onchange="addIn(\''+key+'\',this.value);this.value=\'\'" style="width:auto"><option value="">+ intrare</option>'+inputOptions()+'</select> <button class="btn sec sm" onclick="startLearn(n=>addIn(\''+key+'\',n),this)">Învață</button>'}
+function inputOptions(){const u=usage();return HW.inputs.map(n=>'<option value="'+n+'">'+n+(u.ins[n]?' ('+esc(u.ins[n].join(', '))+')':'')+'</option>').join('')}
+function renderChips(){$('inA').innerHTML=chipList(edit.in||[],'in');$('inB').innerHTML=chipList(edit.in2||[],'in2')}
+function addIn(key,n){if(!n)return;edit[key]=edit[key]||[];const other=key=='in'?'in2':'in';if(edit[key].includes(n)||(edit[other]||[]).includes(n)){toast(n+' e deja în listă',1);return}if(edit[key].length>=8){toast('Maxim 8 intrări',1);return}edit[key].push(n);renderChips()}
+function rmIn(key,k){edit[key].splice(k,1);renderChips()}
+function devOk(){const d=edit;d.name=$('d_name').value.trim();d.id=$('d_id').value.trim();d.type=$('d_type').value;d.out=$('d_out').value;
+  if(d.type=='switch'){d.mode=$('d_mode').value;d.ha=$('d_ha').value;delete d.in2;['step','tick','long','min','max','gamma'].forEach(k=>delete d[k])}
+  else{['step','tick','long','min','max'].forEach(k=>d[k]=parseInt($('d_'+k).value));d.gamma=parseFloat($('d_gamma').value);delete d.mode;delete d.ha}
+  d.restore=$('d_restore').checked;delete d._autoId;
+  const err=!d.name?'Pune un nume':!/^[a-z0-9_]{1,32}$/.test(d.id)?'ID: doar a-z, 0-9, _':!d.out?'Alege ieșirea':
+    [...CFG.devices.filter((x,i)=>i!=editIdx),...CFG.sensors].some(x=>x.id==d.id)?'ID-ul există deja':
+    d.type=='dimmer'&&!(d.max>d.min)?'Max trebuie > min':'';
+  if(err){$('dmErr').textContent=err;return}
+  if(editIdx>=0)CFG.devices[editIdx]=d;else CFG.devices.push(d);
+  closeM('devModal');setDirty(true);renderAll()}
+
+// ---------------------------------------------------------------- sensors
+function renderSenTable(){const ss=CFG.sensors||[];
+  $('senTable').innerHTML=ss.length?ss.map((s,i)=>'<tr><td><b>'+esc(s.name)+'</b><div class="mute small">'+esc(s.id)+'</div></td><td>'+s.in+'</td><td>'+esc(s.cls||'—')+'</td><td style="text-align:right"><button class="btn sec sm" onclick="editSen('+i+')">Editează</button> <button class="btn sec sm" onclick="delSen('+i+')">✕</button></td></tr>').join(''):'<tr><td colspan="4" class="mute">Niciun senzor.</td></tr>'}
+function editSen(i){senIdx=i;sedit=i>=0?clone(CFG.sensors[i]):{id:'',name:'',in:'',cls:''};sedit._autoId=i<0;
+  $('e_name').value=sedit.name;$('e_id').value=sedit.id;$('e_cls').value=sedit.cls||'';$('smErr').textContent='';renderSenIn();$('senModal').classList.add('show')}
+function autoIdS(){if(sedit&&sedit._autoId)$('e_id').value=slug($('e_name').value)}
+function renderSenIn(){$('senIn').innerHTML=(sedit.in?'<span class="chip" data-in="'+sedit.in+'">'+sedit.in+'</span>':'')+
+  '<select onchange="sedit.in=this.value;renderSenIn()" style="width:auto"><option value="">'+(sedit.in?'schimbă':'+ intrare')+'</option>'+inputOptions()+'</select> <button class="btn sec sm" onclick="startLearn(n=>{sedit.in=n;renderSenIn()},this)">Învață</button>'}
+function delSen(i){CFG.sensors.splice(i,1);setDirty(true);renderAll()}
+function senOk(){const s=sedit;s.name=$('e_name').value.trim();s.id=$('e_id').value.trim();s.cls=$('e_cls').value;delete s._autoId;
+  const err=!s.name?'Pune un nume':!/^[a-z0-9_]{1,32}$/.test(s.id)?'ID: doar a-z, 0-9, _':!s.in?'Alege intrarea':
+    [...CFG.sensors.filter((x,i)=>i!=senIdx),...CFG.devices].some(x=>x.id==s.id)?'ID-ul există deja':'';
+  if(err){$('smErr').textContent=err;return}
+  if(senIdx>=0)CFG.sensors[senIdx]=s;else CFG.sensors.push(s);closeM('senModal');setDirty(true);renderAll()}
+
+// ---------------------------------------------------------------- save
+async function sendCfg(body,okMsg){try{const r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){toast(r.err||'Eroare',1);return false}
+    if(r.reboot){if(confirm(okMsg+'\nSetările de rețea/acces se aplică după repornire. Repornesc acum?'))post('/api/reboot','Repornesc… reconectează-te la noua adresă.')}else toast(okMsg);
+    await loadCfg();return true}catch(e){toast(e.message,1);return false}}
+const LISTS=['devices','sensors','modbus','templates','mbdevs','zones','heat'];
+async function saveDevs(){const b={};LISTS.forEach(k=>b[k]=CFG[k]);if(await sendCfg(b,'Configurație salvată'))setDirty(false)}
+function discard(){LISTS.forEach(k=>CFG[k]=clone(SAVED[k]));tplVals={};setDirty(false);renderAll()}
+function saveNet(){if($('n_mode').value=='wifi'&&!$('n_ssid').value.trim()){toast('Alege rețeaua WiFi (SSID)',1);return}const n={mode:$('n_mode').value,ssid:$('n_ssid').value.trim(),dhcp:$('n_dhcp').value=='1',ip:$('n_ip').value.trim(),gw:$('n_gw').value.trim(),mask:$('n_mask').value.trim(),dns:$('n_dns').value.trim()};
+  if($('n_pass').value)n.pass=$('n_pass').value;sendCfg({net:n,sys:{host:$('s_host').value.trim()}},'Rețea salvată')}
+function saveMqtt(){const m={enabled:$('m_en').value=='1',host:$('m_host').value.trim(),port:parseInt($('m_port').value)||1883,user:$('m_user').value.trim(),base:$('m_base').value.trim(),disc:$('m_disc').value.trim()};
+  if($('m_pass').value)m.pass=$('m_pass').value;sendCfg({mqtt:m},'MQTT salvat')}
+function saveSys(){const s={name:$('s_name').value.trim(),pcaFreq:parseInt($('s_freq').value)||1000};if($('s_admin').value)s.admin=$('s_admin').value;sendCfg({sys:s},'Salvat')}
+function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){toast('Fișier JSON invalid',1);return}
+  ['net','mqtt','sys'].forEach(k=>{if(j[k]){delete j[k].pass;delete j[k].passSet;delete j[k].admin;delete j[k].adminSet}});
+  if(confirm('Restaurez configurația din '+f.name+'? (parolele existente se păstrează)'))sendCfg(j,'Configurație restaurată')};r.readAsText(f);inp.value=''}
+function ota(inp){const f=inp.files[0];if(!f)return;if(!confirm('Încarc '+f.name+' ('+Math.round(f.size/1024)+' kB)?')){inp.value='';return}
+  const p=$('otaP');p.style.display='block';const x=new XMLHttpRequest();const fd=new FormData();fd.append('firmware',f,f.name);
+  x.upload.onprogress=e=>{if(e.lengthComputable)p.value=e.loaded/e.total*100};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status==200&&j.ok){toast('Firmware încărcat, repornesc…');setTimeout(()=>location.reload(),10000)}else toast('Eroare OTA: '+(j.err||x.status),1)};
+  x.onerror=()=>toast('Eroare la încărcare',1);x.open('POST','/update');x.send(fd);inp.value=''}
+
+// ---------------------------------------------------------------- network ui
+function netVis(){$('wifiBox').style.display=$('n_mode').value=='wifi'?'block':'none';$('staticBox').style.display=$('n_dhcp').value=='0'?'grid':'none'}
+async function scan(){$('scanSt').textContent='caut…';let first=true;
+  for(let k=0;k<20;k++){const r=await api('/api/scan'+(first?'?start=1':''));first=false;if(!r.running){
+      $('scanSt').textContent=r.nets.length+' rețele';const b=$('nets');b.style.display='block';
+      b.innerHTML=r.nets.map(n=>'<div onclick="$(\'n_ssid\').value=this.dataset.s;$(\'n_pass\').focus()" data-s="'+esc(n.ssid)+'"><span>'+(n.lock?'🔒 ':'')+esc(n.ssid)+'</span><span class="mute">'+n.rssi+' dBm</span></div>').join('');return}
+    await new Promise(r=>setTimeout(r,700))}
+  $('scanSt').textContent='scanarea nu a terminat'}
+
+// ---------------------------------------------------------------- MODBUS
+let MBST={d:[],z:[],dem:false,pump:false}, mbSel=-1, tplVals={}, mbBusy=false, rdPrev=null, mdIdx=-1, mdAuto=false, znIdx=-1, znAuto=false;
+const ROLES={entity:'entitate separată în HA',hidden:'doar afișat (nu în HA)',onoff:'termostat: pornit/oprit',setpoint:'termostat: setpoint',temp:'termostat: temp. cameră',humidity:'termostat: umiditate',demand:'cere căldură / releu intern'};
+const TYPES={u16:'U16',s16:'S16',u32:'U32',s32:'S32',f32:'float32',bit:'bit'};
+const FCS={1:'01 coil',2:'02 discrete',3:'03 holding',4:'04 input'};
+function mbTab(t){['tpl','scan','bus'].forEach(k=>{$('mb-'+k).style.display=k==t?'block':'none'});document.querySelectorAll('[data-mt]').forEach(b=>b.className='btn sm'+(b.dataset.mt==t?'':' sec'))}
+function hex4(n){return '0x'+(n>>>0).toString(16).toUpperCase().padStart(4,'0')}
+function pnum(s){s=String(s).trim();const n=/^0x/i.test(s)?parseInt(s,16):parseInt(s,10);return isNaN(n)?null:n}
+function mbWidth(g){return g.fc<=2?1:(['u32','s32','f32'].includes(g.type)?2:1)}
+function mbDec(g,raw,ws){if(g.fc<=2)return raw[0]?1:0;if(g.type=='bit')return (raw[0]>>(g.bit||0))&1;
+  const u32=ws?(raw[1]*65536+raw[0]):(raw[0]*65536+(raw[1]||0));let v;
+  switch(g.type){case 's16':v=raw[0]>32767?raw[0]-65536:raw[0];break;case 'u32':v=u32;break;case 's32':v=u32>2147483647?u32-4294967296:u32;break;
+    case 'f32':{const d=new DataView(new ArrayBuffer(4));d.setUint32(0,u32);v=d.getFloat32(0);break}default:v=raw[0]}
+  return Math.round((v*(g.scale||1)+(g.offset||0))*1000)/1000}
+function mbEnc(t,g,val,cur){ // -> {fc,values}
+  if(g.fc==1)return {fc:5,values:[val>=0.5?1:0]};
+  if(g.type=='bit'){const m=1<<(g.bit||0);return {fc:t.fc16?16:6,values:[val>=0.5?(cur|m):(cur&~m)]}}
+  let raw=(val-(g.offset||0))/(g.scale||1);
+  if(mbWidth(g)==1){raw=Math.round(raw);if(g.type=='s16'&&raw<0)raw+=65536;return {fc:t.fc16?16:6,values:[Math.max(0,Math.min(65535,raw))]}}
+  let u32;if(g.type=='f32'){const d=new DataView(new ArrayBuffer(4));d.setFloat32(0,raw);u32=d.getUint32(0)}else{raw=Math.round(raw);u32=raw<0?raw+4294967296:raw}
+  const hi=Math.floor(u32/65536),lo=u32%65536;return {fc:16,values:t.wordSwap?[lo,hi]:[hi,lo]}}
+async function mbJob(kind,body){
+  for(let k=0;k<25;k++){const r=await fetch('/api/mb/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.status!=409)break;await new Promise(z=>setTimeout(z,250));if(k==24)throw new Error('Bus-ul e ocupat')}
+  for(let k=0;k<200;k++){await new Promise(z=>setTimeout(z,kind=='scan'?400:60));const j=await api('/api/mb/job');if(kind=='scan')scanProgress(j);if(j.done&&!j.running)return j}
+  throw new Error('Operația nu s-a terminat')}
+
+// ---- templates
+function renderTplList(){const ts=CFG.templates||[];
+  $('tplList').innerHTML=ts.map((t,i)=>{const used=(CFG.mbdevs||[]).filter(d=>d.tpl==t.id).length;
+    return '<button class="dev" style="text-align:left;cursor:pointer;color:var(--text);'+(i==mbSel?'border-color:var(--acc)':'')+'" onclick="tplPick('+i+')"><b>'+esc(t.name)+'</b><div class="meta">'+t.regs.length+' registre · '+(t.climate?'climate':'entități')+' · folosit de '+used+'</div></button>'}).join('')||'<div class="mute small">Niciun șablon.</div>'}
+function tplPick(i){mbSel=i;tplVals={};renderTplList();renderTplEditor()}
+function tplNew(){const n=prompt('Nume șablon (ex. Termostat pardoseală):');if(!n)return;let id=slug(n)||'sablon';while((CFG.templates||[]).some(t=>t.id==id))id+='_2';
+  CFG.templates.push({id,name:n,climate:false,wordSwap:false,group:true,fc16:false,poll:1000,regs:[]});setDirty(true);tplPick(CFG.templates.length-1)}
+function tplImport(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let j=JSON.parse(r.result);const arr=Array.isArray(j)?j:[j];
+    arr.forEach(t=>{if(!t.id||!Array.isArray(t.regs))throw 0;while(CFG.templates.some(x=>x.id==t.id))t.id+='_2';CFG.templates.push(t)});setDirty(true);tplPick(CFG.templates.length-1);toast('Șablon importat')}catch(e){toast('Fișier de șablon invalid',1)}};r.readAsText(f);inp.value=''}
+function tplExport(){const t=CFG.templates[mbSel];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}));a.download='sablon-'+t.id+'.json';a.click()}
+function tplDel(){const t=CFG.templates[mbSel];if((CFG.mbdevs||[]).some(d=>d.tpl==t.id)){toast('Șablonul e folosit de dispozitive pe bus',1);return}if(!confirm('Ștergi șablonul '+t.name+'?'))return;CFG.templates.splice(mbSel,1);mbSel=-1;setDirty(true);renderMb()}
+function tplSet(k,v){const t=CFG.templates[mbSel];if(k=='id'){const old=t.id;v=slug(v);if(!v)return;(CFG.mbdevs||[]).forEach(d=>{if(d.tpl==old)d.tpl=v})}t[k]=v;setDirty(true);if(k=='name'||k=='climate'||k=='id')renderTplList();if(k=='climate')renderTplEditor()}
+function regSet(ri,k,v){const g=CFG.templates[mbSel].regs[ri];
+  if(k=='addr'){const n=pnum(v);if(n==null||n<0||n>65535){toast('Adresă invalidă',1);renderTplEditor();return}v=n}
+  if(['fc','bit','scale','offset','min','max'].includes(k))v=parseFloat(v);
+  if(k=='rw')v=!!v;if(k=='id'){v=slug(v);if(!v)return}
+  g[k]=v;if(k=='fc'&&(v==2||v==4))g.rw=false;setDirty(true);if(['fc','type','rw','role'].includes(k))renderTplEditor()}
+function regAdd(fc,addr){const t=CFG.templates[mbSel];let id='r'+(addr||t.regs.length);while(t.regs.some(g=>g.id==id))id+='_';
+  t.regs.push({id,name:'Registru '+hex4(addr||0),fc:fc||3,addr:addr||0,type:'u16',bit:0,scale:1,unit:'',cls:'',rw:false,role:'entity',min:0,max:100});setDirty(true);renderTplEditor();renderTplList()}
+function regDel(ri){CFG.templates[mbSel].regs.splice(ri,1);delete tplVals[ri];setDirty(true);renderTplEditor();renderTplList()}
+function tplTestAddr(){const t=CFG.templates[mbSel];const d=(CFG.mbdevs||[]).find(x=>x.tpl==t.id);return parseInt(($('tp_addr')||{}).value)||(d?d.addr:1)}
+async function regTest(ri,quiet){const t=CFG.templates[mbSel],g=t.regs[ri],addr=tplTestAddr();
+  try{const j=await mbJob('read',{addr,fc:g.fc,start:g.addr,count:mbWidth(g)});
+    tplVals[ri]=j.ok?{raw:j.regs,val:mbDec(g,j.regs,t.wordSwap)}:{err:j.result}}catch(e){tplVals[ri]={err:e.message}}
+  if(!quiet)renderTplEditor()}
+async function tplReadAll(){if(mbBusy)return;mbBusy=true;const t=CFG.templates[mbSel];for(let i=0;i<t.regs.length;i++){await regTest(i,true);renderTplVals()}mbBusy=false}
+function renderTplVals(){const t=CFG.templates[mbSel];if(!t)return;t.regs.forEach((g,i)=>{const c=$('tv_'+i);if(!c)return;const v=tplVals[i];
+  c.innerHTML=!v?'<span class="mute">—</span>':v.err?'<span class="err">'+esc(v.err)+'</span>':'<b style="color:var(--on)">'+v.val+(g.unit?' '+esc(g.unit):'')+'</b><div class="mute small">'+v.raw.map(hex4).join(' ')+'</div>'})}
+async function regWrite(ri){const t=CFG.templates[mbSel],g=t.regs[ri];const s=prompt('Valoare de scris în „'+g.name+'” ('+(g.fc==1||g.type=='bit'?'0 sau 1':'în '+(g.unit||'unități')+', după scalare')+'):');if(s===null)return;
+  const val=parseFloat(String(s).replace(',','.'));if(isNaN(val)){toast('Valoare invalidă',1);return}
+  const addr=tplTestAddr();let cur=0;
+  try{if(g.type=='bit'&&g.fc==3){const j=await mbJob('read',{addr,fc:3,start:g.addr,count:1});if(!j.ok)throw new Error(j.result);cur=j.regs[0]}
+    const e=mbEnc(t,g,val,cur);if(!confirm('Scriu la adresa '+addr+', registrul '+hex4(g.addr)+' (funcția '+e.fc+'): '+e.values.join(', ')+' ?'))return;
+    const j=await mbJob('write',{addr,fc:e.fc,reg:g.addr,values:e.values});toast(j.ok?'Scris':'Eroare: '+j.result,!j.ok);await regTest(ri)}catch(x){toast(x.message,1)}}
+function renderTplEditor(){const t=CFG.templates[mbSel];if(!t){$('tplEditor').innerHTML='<div class="card mute">Alege un șablon din stânga sau creează unul nou.</div>';return}
+  const dev=(CFG.mbdevs||[]).find(x=>x.tpl==t.id);const sel=(o,v,fn)=>Object.entries(o).map(([k,l])=>'<option value="'+k+'"'+(String(k)==String(v)?' selected':'')+'>'+l+'</option>').join('');
+  const roles=t.climate?ROLES:{entity:ROLES.entity,hidden:ROLES.hidden,demand:ROLES.demand};
+  let h='<div class="card"><div class="row">'+
+   '<div><label class="f">Nume șablon</label><input type="text" value="'+esc(t.name)+'" onchange="tplSet(\'name\',this.value)"></div>'+
+   '<div><label class="f">ID</label><input type="text" value="'+esc(t.id)+'" onchange="tplSet(\'id\',this.value)"></div>'+
+   '<div><label class="f">Citire la</label><select onchange="tplSet(\'poll\',parseInt(this.value))">'+sel({500:'0,5 s',1000:'1 s',2000:'2 s',5000:'5 s',10000:'10 s',30000:'30 s',60000:'60 s'},t.poll)+'</select></div>'+
+   '<div><label class="f">Adresă pentru test</label><input type="number" id="tp_addr" min="1" max="247" value="'+(dev?dev.addr:1)+'"></div></div>'+
+   '<div class="acts small"><label><input type="checkbox" '+(t.climate?'checked':'')+' onchange="tplSet(\'climate\',this.checked)"> e termostat (entitate climate în HA)</label>'+
+   '<label><input type="checkbox" '+(t.group?'checked':'')+' onchange="tplSet(\'group\',this.checked)"> citește registrele vecine într-o singură cerere</label>'+
+   '<label><input type="checkbox" '+(t.wordSwap?'checked':'')+' onchange="tplSet(\'wordSwap\',this.checked)"> valori 32 biți în ordinea CDAB</label>'+
+   '<label><input type="checkbox" '+(t.fc16?'checked':'')+' onchange="tplSet(\'fc16\',this.checked)"> scrie cu funcția 16 (nu 06)</label></div></div>';
+  h+='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="flex:1;margin:0">Registre</h2><button class="btn sec sm" onclick="tplReadAll()">Citește tot de la adresa de test</button><button class="btn sm" onclick="regAdd()">+ Registru</button></div>'+
+   '<div style="overflow-x:auto"><table style="min-width:980px;margin-top:8px"><thead><tr><th>Nume / ID</th><th>Funcție</th><th>Adresă</th><th>Tip</th><th>Scală / unitate</th><th>RW · limite</th><th>Rol</th><th>Valoare</th><th></th></tr></thead><tbody>';
+  t.regs.forEach((g,i)=>{h+='<tr>'+
+   '<td><input type="text" value="'+esc(g.name)+'" onchange="regSet('+i+',\'name\',this.value)" style="min-width:140px"><input type="text" value="'+esc(g.id)+'" onchange="regSet('+i+',\'id\',this.value)" class="small" style="margin-top:3px;padding:3px 6px;font-size:12px"></td>'+
+   '<td><select onchange="regSet('+i+',\'fc\',this.value)">'+sel(FCS,g.fc)+'</select></td>'+
+   '<td><input type="text" value="'+hex4(g.addr)+'" onchange="regSet('+i+',\'addr\',this.value)" style="width:86px;font-family:ui-monospace,monospace"></td>'+
+   '<td>'+(g.fc<=2?'<span class="mute">bit</span>':'<select onchange="regSet('+i+',\'type\',this.value)">'+sel(TYPES,g.type)+'</select>'+(g.type=='bit'?'<input type="number" min="0" max="15" value="'+(g.bit||0)+'" onchange="regSet('+i+',\'bit\',this.value)" title="numărul bitului" style="width:60px;margin-top:3px">':''))+'</td>'+
+   '<td>'+(g.fc<=2||g.type=='bit'?'<span class="mute">—</span>':'<input type="number" step="any" value="'+g.scale+'" onchange="regSet('+i+',\'scale\',this.value)" title="valoare = brut × scală" style="width:80px"> <input type="text" value="'+esc(g.unit||'')+'" placeholder="unit." onchange="regSet('+i+',\'unit\',this.value)" style="width:60px;margin-top:3px">')+'</td>'+
+   '<td>'+(g.fc==2||g.fc==4?'<span class="mute">R</span>':'<label class="small"><input type="checkbox" '+(g.rw?'checked':'')+' onchange="regSet('+i+',\'rw\',this.checked)"> RW</label>')+(g.rw&&g.fc>2&&g.type!='bit'?'<div class="small"><input type="number" step="any" value="'+g.min+'" onchange="regSet('+i+',\'min\',this.value)" style="width:56px"> – <input type="number" step="any" value="'+g.max+'" onchange="regSet('+i+',\'max\',this.value)" style="width:56px"></div>':'')+'</td>'+
+   '<td><select style="min-width:180px" onchange="regSet('+i+',\'role\',this.value)">'+sel(roles,g.role)+'</select></td>'+
+   '<td id="tv_'+i+'" style="min-width:100px"></td>'+
+   '<td style="white-space:nowrap"><button class="btn sec sm" onclick="regTest('+i+')">Testează</button>'+(g.rw?' <button class="btn sec sm" onclick="regWrite('+i+')">Scrie…</button>':'')+' <button class="btn sec sm" onclick="regDel('+i+')" aria-label="Șterge registrul">✕</button></td></tr>'});
+  h+='</tbody></table></div>'+(t.regs.length?'':'<div class="mute small">Adaugă registrele din manual, sau din tabul „Scanare &amp; citire” cu „+ în șablon”.</div>')+'</div>';
+  // HA preview
+  const ent=[];const idx=r=>t.regs.find(g=>g.role==r);
+  if(t.climate){const tp=idx('temp'),sp=idx('setpoint'),oo=idx('onoff'),dm=idx('demand');
+    ent.push('<b>climate</b> (numele dispozitivului) · temp. curentă ← '+(tp?esc(tp.name):'<span class="err">lipsește</span>')+' · setpoint ↔ '+(sp?esc(sp.name):'<span class="err">lipsește</span>')+(oo?' · mod heat/off ↔ '+esc(oo.name):'')+(dm?' · acțiune ← '+esc(dm.name):''))}
+  t.regs.filter(g=>g.role=='entity').forEach(g=>{const bit=g.fc<=2||g.type=='bit';ent.push('<b>'+(bit?(g.rw?'switch':'binary_sensor'):(g.rw?'number':'sensor'))+'</b> '+esc(g.name)+(g.unit?' ('+esc(g.unit)+')':''))});
+  h+='<div class="card"><h2>Ce apare în Home Assistant pentru fiecare dispozitiv cu acest șablon</h2>'+(ent.length?'<ul style="margin:0;padding-left:18px">'+ent.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<div class="mute">Nimic încă.</div>')+
+   '<div class="acts"><button class="btn sec sm" onclick="tplExport()">Exportă JSON</button><button class="btn red sm" onclick="tplDel()">Șterge șablonul</button></div></div>';
+  $('tplEditor').innerHTML=h;renderTplVals()}
+
+// ---- scan + manual
+function scanProgress(j){if(j.kind!='scan')return;$('scSt').textContent=j.running?'adresa '+j.cur+' / '+j.to+'…':'gata în '+(j.ms/1000).toFixed(1)+' s · '+j.hits.length+' răspunsuri';
+  $('scHits').innerHTML=j.hits.length?'<tr><th>Adresă</th><th>Răspuns</th><th>Configurat ca</th><th></th></tr>'+j.hits.map(h=>'<tr><td><b>'+h.addr+'</b></td><td class="'+(h.exc?'':'okc')+'">'+(h.exc?'răspunde ('+esc(h.exc)+')':'OK')+'</td><td>'+(h.dev?esc(h.dev)+' · '+esc(h.tpl):'<span class="mute">—</span>')+'</td><td style="text-align:right;white-space:nowrap"><button class="btn sec sm" onclick="$(\'rd_addr\').value='+h.addr+';$(\'rd_addr\').scrollIntoView({behavior:\'smooth\'})">Citește</button>'+(h.dev?'':' <button class="btn sm" onclick="editMbDev(-1,'+h.addr+')">Adaugă pe bus</button>')+'</td></tr>').join(''):(j.running?'':'<tr><td class="mute">Niciun răspuns. Verifică viteza, formatul și firele A/B.</td></tr>')}
+async function mbScan(){$('scBtn').disabled=true;$('scHits').innerHTML='';
+  try{await mbJob('scan',{from:parseInt($('sc_from').value),to:parseInt($('sc_to').value),baud:parseInt($('sc_baud').value),fmt:$('sc_fmt').value,timeout:parseInt($('sc_to_ms').value)})}catch(e){toast(e.message,1)}
+  $('scBtn').disabled=false}
+async function mbRead(){if(mbBusy)return;const start=pnum($('rd_start').value),fc=parseInt($('rd_fc').value),count=parseInt($('rd_count').value),addr=parseInt($('rd_addr').value);
+  if(start==null){toast('Registru de start invalid',1);return}mbBusy=true;$('rdSt').textContent='citesc…';
+  try{const j=await mbJob('read',{addr,fc,start,count});$('rdLog').textContent='TX '+j.tx+'  ·  RX '+(j.rx||'—');
+    if(!j.ok){$('rdSt').innerHTML='<span class="err">'+esc(j.result)+'</span>';$('rdTable').innerHTML='';rdPrev=null}
+    else{$('rdSt').textContent='ok · '+j.ms+' ms';const key=addr+':'+fc+':'+start;const prev=rdPrev&&rdPrev.key==key?rdPrev.v:null;
+      $('rdTable').innerHTML=j.regs.map((v,i)=>{const ch=prev&&prev[i]!==v;const td=s=>'<td'+(ch?' style="color:var(--on);font-weight:600"':'')+'>'+s+'</td>';
+        return '<tr'+(ch?' style="background:#3b3413"':'')+'>'+td(hex4(start+i))+(fc<=2?td(v)+'<td></td><td></td><td></td><td></td>':td(v.toString(16).toUpperCase().padStart(4,'0'))+td(v)+td(v>32767?v-65536:v)+td(((v>32767?v-65536:v)/10).toFixed(1))+td('<span style="font-family:ui-monospace,monospace">'+v.toString(2).padStart(16,'0').replace(/(\d{4})(?=\d)/g,'$1 ')+'</span>'))+
+          '<td><button class="btn sec sm" onclick="toTpl('+fc+','+(start+i)+')">+ în șablon</button></td></tr>'}).join('');rdPrev={key,v:j.regs}}}
+  catch(e){$('rdSt').innerHTML='<span class="err">'+esc(e.message)+'</span>'}mbBusy=false}
+let rdTimer=null;function mbLive(){clearInterval(rdTimer);if($('rd_live').checked)rdTimer=setInterval(()=>{if(document.getElementById('t-mb').classList.contains('act'))mbRead()},1000)}
+function toTpl(fc,addr){if(!(CFG.templates||[]).length){toast('Creează întâi un șablon în tabul Șabloane',1);return}if(mbSel<0)mbSel=0;
+  if(!confirm('Adaug registrul '+hex4(addr)+' (funcția '+fc+') în șablonul „'+CFG.templates[mbSel].name+'”?'))return;regAdd(fc,addr);mbTab('tpl');renderTplList()}
+async function mbWrite(){const addr=parseInt($('wr_addr').value),fc=parseInt($('wr_fc').value),reg=pnum($('wr_reg').value);const vals=String($('wr_val').value).split(/[,; ]+/).filter(x=>x).map(pnum);
+  if(reg==null||!vals.length||vals.some(v=>v==null||v<0||v>65535)){toast('Registru sau valoare invalidă (0-65535)',1);return}
+  if(!confirm('Scriu la adresa '+addr+', registrul '+hex4(reg)+', funcția '+fc+': '+vals.join(', ')+' ?'))return;
+  try{const j=await mbJob('write',{addr,fc,reg,values:vals.slice(0,fc==16?2:1)});$('wrSt').innerHTML=j.ok?'<span class="okc">scris</span>':'<span class="err">'+esc(j.result)+'</span>';$('wrLog').textContent='TX '+j.tx+'  ·  RX '+(j.rx||'—')}catch(e){toast(e.message,1)}}
+
+// ---- bus devices, zones, heating
+function busChg(){CFG.modbus={baud:parseInt($('bus_baud').value),fmt:$('bus_fmt').value,timeout:parseInt($('bus_to').value)||200};setDirty(true)}
+function heatChg(){CFG.heat={demand:$('ht_dem').value,pump:$('ht_pump').value,pumpDelay:parseInt($('ht_delay').value)||0};setDirty(true);renderOutMap()}
+function tplOf(d){return (CFG.templates||[]).find(t=>t.id==d.tpl)}
+function boardIdx(listName,id){return (SAVED[listName]||[]).findIndex(x=>x.id==id)}
+function mbDevWrite(devId,regId){const bd=boardIdx('mbdevs',devId);const sd=SAVED.mbdevs[bd];const st=sd&&SAVED.templates.find(t=>t.id==sd.tpl);const ri=st?st.regs.findIndex(g=>g.id==regId):-1;
+  if(bd<0||ri<0){toast('Salvează întâi configurația',1);return}const g=st.regs[ri];
+  const s=prompt('Valoare nouă pentru „'+g.name+'”'+(g.fc<=2||g.type=='bit'?' (0 sau 1)':(g.unit?' ('+g.unit+')':''))+':');if(s===null)return;const v=parseFloat(String(s).replace(',','.'));if(isNaN(v))return;wsSend({c:'mbw',d:bd,r:ri,v})}
+function renderMbDevs(){const ds=CFG.mbdevs||[];
+  $('mbDevs').innerHTML=ds.length?ds.map((d,i)=>{const t=tplOf(d),s=(MBST.d||[]).find(x=>x.id==d.id);const vals=s?s.v:{};
+    const rows=(t?t.regs:[]).map(g=>{const v=vals[g.id];const shown=v===undefined?'—':(g.fc<=2||g.type=='bit'?(v?'ON':'OFF'):v+(g.unit?' '+esc(g.unit):''));
+      return '<div style="display:flex;justify-content:space-between;gap:8px"><span class="mute">'+esc(g.name)+'</span>'+(g.rw?'<a href="#" onclick="mbDevWrite(\''+d.id+'\',\''+g.id+'\');return false" title="click pentru a scrie">'+shown+'</a>':'<span>'+shown+'</span>')+'</div>'}).join('');
+    return '<div class="dev"><div class="top"><span>'+esc(d.name)+'</span><span class="pill '+(s?(s.on?'ok':'err'):'')+'">#'+d.addr+(s?(s.on?'':' · fără răspuns'):'')+'</span><button class="btn sec sm" onclick="editMbDev('+i+')">Editează</button></div><div class="meta">'+esc(t?t.name:'șablon lipsă')+'</div><div class="small" style="margin-top:6px">'+rows+'</div></div>'}).join(''):'<div class="mute small">Niciun dispozitiv. Scanează bus-ul sau adaugă manual.</div>'}
+function editMbDev(i,addr){mdIdx=i;const d=i>=0?CFG.mbdevs[i]:{id:'',name:'',addr:addr||1,tpl:(CFG.templates[0]||{}).id||''};mdAuto=i<0;
+  if(!(CFG.templates||[]).length){toast('Creează întâi un șablon',1);mbTab('tpl');return}
+  $('md_name').value=d.name;$('md_id').value=d.id;$('md_addr').value=d.addr;$('md_tpl').innerHTML=CFG.templates.map(t=>'<option value="'+t.id+'"'+(t.id==d.tpl?' selected':'')+'>'+esc(t.name)+'</option>').join('');
+  $('mdDel').style.display=i>=0?'':'none';$('mdErr').textContent='';$('mbDevModal').classList.add('show')}
+function mbDevOk(){const d={name:$('md_name').value.trim(),id:$('md_id').value.trim(),addr:parseInt($('md_addr').value),tpl:$('md_tpl').value};
+  const others=CFG.mbdevs.filter((x,k)=>k!=mdIdx);const err=!d.name?'Pune un nume':!/^[a-z0-9_]{1,32}$/.test(d.id)?'ID: doar a-z, 0-9, _':others.some(x=>x.id==d.id)?'ID-ul există deja':!(d.addr>=1&&d.addr<=247)?'Adresa trebuie să fie 1-247':others.some(x=>x.addr==d.addr)?'Adresa e deja folosită':'';
+  if(err){$('mdErr').textContent=err;return}
+  if(mdIdx>=0){const old=CFG.mbdevs[mdIdx].id;(CFG.zones||[]).forEach(z=>{if(z.dev==old)z.dev=d.id;if(z.outDev==old)z.outDev=d.id});CFG.mbdevs[mdIdx]=d}else CFG.mbdevs.push(d);
+  closeM('mbDevModal');setDirty(true);renderMb()}
+function mbDevDel(){const d=CFG.mbdevs[mdIdx];if((CFG.zones||[]).some(z=>z.dev==d.id||z.outDev==d.id)){$('mdErr').textContent='Dispozitivul e folosit într-o zonă';return}
+  if(!confirm('Ștergi '+d.name+'?'))return;CFG.mbdevs.splice(mdIdx,1);closeM('mbDevModal');setDirty(true);renderMb()}
+function outText(z){if(z.mode!='board')return '<span class="mute">releul termostatului</span>';if(z.out)return z.out;const d=(CFG.mbdevs||[]).find(x=>x.id==z.outDev);const t=d&&tplOf(d);const g=t&&t.regs.find(r=>r.id==z.outReg);return d?esc(d.name)+' · '+esc(g?g.name:z.outReg):'<span class="err">lipsă</span>'}
+function renderZones(){const zs=CFG.zones||[];
+  $('zoneTable').innerHTML=zs.length?zs.map((z,i)=>{const s=(MBST.z||[]).find(x=>x.id==z.id);const d=(CFG.mbdevs||[]).find(x=>x.id==z.dev);const t=d&&tplOf(d);
+    const warn=z.mode=='thermostat'&&t&&!t.regs.some(g=>g.role=='demand')?' <span class="err small" title="Șablonul nu are registru «cere căldură»">⚠ fără registru „cere căldură”</span>':'';
+    return '<tr><td><b>'+esc(z.name)+'</b></td><td>'+esc(d?d.name:z.dev)+'</td><td>'+(z.mode=='board'?'placa decide (±'+z.hyst+' °C)':'termostatul decide')+warn+'</td><td>'+outText(z)+'</td><td>'+(s?(s.fs?'<span class="err">avarie</span> ':'')+(s.h?'<b style="color:var(--on)">încălzește</b>':'<span class="mute">repaus</span>'):'—')+'</td><td style="text-align:right"><button class="btn sec sm" onclick="editZone('+i+')">Editează</button></td></tr>'}).join(''):'<tr><td class="mute" colspan="6">Nicio zonă.</td></tr>';
+  $('heatNow').innerHTML='Acum: centrală '+(MBST.dem?'<b style="color:var(--on)">cerere ON</b>':'<span class="mute">OFF</span>')+' · pompă '+(MBST.pump?'<b style="color:var(--on)">ON</b>':'<span class="mute">OFF</span>')}
+function localOutOptions(cur,exclude){const u=usage();return '<option value="">— niciuna —</option>'+HW.outputs.map(o=>{const busy=u.outs[o.id]&&o.id!=cur&&!(exclude||[]).includes(o.id);return '<option value="'+o.id+'"'+(o.id==cur?' selected':'')+(busy?' disabled':'')+'>'+o.id+(busy?' – '+esc(u.outs[o.id]):'')+'</option>'}).join('')}
+function renderHeatSel(){const h=CFG.heat||{};$('ht_dem').innerHTML=localOutOptions(h.demand||'');$('ht_pump').innerHTML=localOutOptions(h.pump||'');$('ht_delay').value=h.pumpDelay!=null?h.pumpDelay:60}
+function editZone(i){znIdx=i;znAuto=i<0;const z=i>=0?CFG.zones[i]:{id:'',name:'',dev:'',mode:'thermostat',out:'',outDev:'',outReg:'',hyst:0.3,fail:0};
+  const th=(CFG.mbdevs||[]).filter(d=>{const t=tplOf(d);return t&&t.climate});if(!th.length){toast('Adaugă întâi un termostat pe bus (șablon de tip climate)',1);return}
+  $('zn_name').value=z.name;$('zn_id').value=z.id;$('zn_dev').innerHTML=th.map(d=>'<option value="'+d.id+'"'+(d.id==z.dev?' selected':'')+'>'+esc(d.name)+' (#'+d.addr+')</option>').join('');
+  $('zn_mode').value=z.mode;$('zn_hyst').value=z.hyst;$('zn_fail').value=String(z.fail||0);if(![...$('zn_fail').options].some(o=>o.value==String(z.fail||0)))$('zn_fail').value='0';
+  const relays=(CFG.mbdevs||[]).filter(d=>{const t=tplOf(d);return t&&t.regs.some(g=>g.rw)});
+  $('zn_out').innerHTML=localOutOptions(z.out,[z.out]).replace('— niciuna —','— alege —')+relays.map(d=>'<option value="mb:'+d.id+'"'+(!z.out&&z.outDev==d.id?' selected':'')+'>Modbus: '+esc(d.name)+'</option>').join('');
+  zoneVis(z.outReg);$('znDel').style.display=i>=0?'':'none';$('znErr').textContent='';$('zoneModal').classList.add('show')}
+function zoneVis(curReg){const board=$('zn_mode').value=='board';$('znBoard').style.display=board?'block':'none';const o=$('zn_out').value;const isMb=o.startsWith('mb:');$('znRegBox').style.display=isMb?'block':'none';
+  if(isMb){const d=CFG.mbdevs.find(x=>x.id==o.slice(3));const t=tplOf(d);$('zn_reg').innerHTML=t.regs.filter(g=>g.rw).map(g=>'<option value="'+g.id+'"'+(g.id==curReg?' selected':'')+'>'+esc(g.name)+'</option>').join('')}
+  $('znHint').textContent=board?'Placa citește temperatura și setpoint-ul termostatului și comandă ieșirea: pornește sub setpoint − histerezis, oprește la setpoint.':'Termostatul își comandă singur releul. Placa citește registrul „cere căldură” din șablon, ca să comande centrala și pompa.'}
+function zoneOk(){const o=$('zn_out').value,board=$('zn_mode').value=='board';const z={name:$('zn_name').value.trim(),id:$('zn_id').value.trim(),dev:$('zn_dev').value,mode:board?'board':'thermostat',
+    out:board&&o&&!o.startsWith('mb:')?o:'',outDev:board&&o.startsWith('mb:')?o.slice(3):'',outReg:board&&o.startsWith('mb:')?$('zn_reg').value:'',hyst:parseFloat($('zn_hyst').value)||0.3,fail:parseInt($('zn_fail').value)||0};
+  const others=CFG.zones.filter((x,k)=>k!=znIdx);const err=!z.name?'Pune un nume':!/^[a-z0-9_]{1,32}$/.test(z.id)?'ID: doar a-z, 0-9, _':others.some(x=>x.id==z.id)?'ID-ul există deja':board&&!z.out&&!z.outReg?'Alege ieșirea zonei':'';
+  if(err){$('znErr').textContent=err;return}
+  if(znIdx>=0)CFG.zones[znIdx]=z;else CFG.zones.push(z);closeM('zoneModal');setDirty(true);renderMb();renderOutMap()}
+function zoneDel(){if(!confirm('Ștergi zona?'))return;CFG.zones.splice(znIdx,1);closeM('zoneModal');setDirty(true);renderMb();renderOutMap()}
+function renderMb(){if(!CFG)return;['templates','mbdevs','zones'].forEach(k=>CFG[k]=CFG[k]||[]);CFG.modbus=CFG.modbus||{baud:9600,fmt:'8N1',timeout:200};CFG.heat=CFG.heat||{demand:'',pump:'',pumpDelay:60};
+  if(mbSel>=CFG.templates.length)mbSel=-1;if(mbSel<0&&CFG.templates.length)mbSel=0;
+  renderTplList();if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('#tplEditor'))renderTplEditor();
+  $('bus_baud').value=String(CFG.modbus.baud);$('bus_fmt').value=CFG.modbus.fmt;$('bus_to').value=CFG.modbus.timeout;
+  renderMbDevs();renderZones();renderHeatSel()}
+
+// ---------------------------------------------------------------- load
+function fillForms(){const n=CFG.net,m=CFG.mqtt,s=CFG.sys;
+  $('n_mode').value=n.mode;$('n_ssid').value=n.ssid;$('n_pass').value='';$('n_passSet').textContent=n.passSet?'(setată)':'';$('n_pass').placeholder=n.passSet?'neschimbată':'';
+  $('n_dhcp').value=n.dhcp?'1':'0';['ip','gw','mask','dns'].forEach(k=>$('n_'+k).value=n[k]||'');netVis();
+  $('m_en').value=m.enabled?'1':'0';$('m_host').value=m.host;$('m_port').value=m.port;$('m_user').value=m.user;$('m_pass').value='';$('m_passSet').textContent=m.passSet?'(setată)':'';$('m_pass').placeholder=m.passSet?'neschimbată':'';
+  $('m_base').value=m.base;$('m_disc').value=m.disc;$('mqName').textContent=s.name;$('mqEx').textContent=m.base+'/<id>/set';
+  $('s_name').value=s.name;$('s_host').value=s.host;$('hostPrev').textContent=s.host;$('s_admin').value='';$('s_adminSet').textContent=s.adminSet?'(setată)':'';$('s_admin').placeholder=s.adminSet?'neschimbată':'fără parolă';$('s_freq').value=s.pcaFreq;
+  $('hname').textContent=s.name;document.title=s.name}
+function renderAll(){renderInMap();renderOutMap();renderLiveDevs();renderDevTable();renderSenTable();updOutputs();renderMb()}
+async function loadCfg(){const c=await api('/api/config');SAVED=clone(c);
+  if(!DIRTY){CFG=c}else{CFG.net=c.net;CFG.mqtt=c.mqtt;CFG.sys=c.sys}
+  LISTS.forEach(k=>{if(CFG[k]===undefined)CFG[k]=clone(c[k])})
+  fillForms();renderAll()}
+async function init(){try{const i=await api('/api/info');HW=i.hw;ST=i.status;INS='0'.repeat(HW.inputs.length);renderStatus();
+    await loadCfg();if(ST.setup)tab('net');wsOpen()}catch(e){toast('Nu pot încărca datele: '+e.message,1);setTimeout(init,3000)}}
+$('s_host').oninput=()=>$('hostPrev').textContent=$('s_host').value||'housemaster';
+window.onbeforeunload=e=>{if(DIRTY){e.preventDefault();return ''}};
+init();
+</script>
+</body>
+</html>
