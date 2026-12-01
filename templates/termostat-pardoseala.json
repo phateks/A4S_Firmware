@@ -1,0 +1,15 @@
+{
+  "id": "termostat",
+  "name": "Termostat pardoseală",
+  "climate": true,
+  "wordSwap": false,
+  "group": true,
+  "fc16": false,
+  "poll": 1000,
+  "regs": [
+    { "id": "onoff", "name": "Pornit/oprit", "fc": 3, "addr": 0, "type": "bit", "bit": 0, "scale": 1, "unit": "", "cls": "", "rw": true, "role": "onoff", "min": 0, "max": 1 },
+    { "id": "sp", "name": "Temperatură setată", "fc": 3, "addr": 4, "type": "u16", "bit": 0, "scale": 0.1, "unit": "°C", "cls": "", "rw": true, "role": "setpoint", "min": 15, "max": 35 },
+    { "id": "temp", "name": "Temperatură cameră", "fc": 3, "addr": 6, "type": "u16", "bit": 0, "scale": 0.1, "unit": "°C", "cls": "temperature", "rw": false, "role": "temp", "min": 0, "max": 100 },
+    { "id": "demand", "name": "Încălzește", "fc": 3, "addr": 8, "type": "bit", "bit": 0, "scale": 1, "unit": "", "cls": "heat", "rw": false, "role": "demand", "min": 0, "max": 1 }
+  ]
+}

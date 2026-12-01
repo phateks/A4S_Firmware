@@ -72,6 +72,12 @@ th{color:var(--mute);font-weight:500}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px;z-index:8}
 .modal.show{display:flex}
 .modal .card{width:100%;max-width:620px}
+.regs{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.reg{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.reghead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.regval{min-width:110px;text-align:right}
+.regf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 10px;margin-top:4px}
+.regf label.f{margin:6px 0 2px}
 .nets{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 .nets div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between}
 .nets div:hover{background:var(--panel2)}
@@ -139,16 +145,13 @@ progress{width:100%}
 
     <!-- templates -->
     <div id="mb-tpl">
-      <div class="row" style="grid-template-columns:minmax(200px,260px) minmax(0,1fr);align-items:start">
-        <div>
-          <div class="mute small" style="margin-bottom:6px">ȘABLOANE (modele de dispozitiv)</div>
-          <div id="tplList" class="grid" style="gap:6px"></div>
-          <div class="acts"><button class="btn sm" onclick="tplNew()">+ Șablon nou</button>
-            <label class="btn sec sm">Importă JSON<input type="file" accept=".json" style="display:none" onchange="tplImport(this)"></label></div>
-          <div class="mute small" style="margin-top:8px">Un șablon descrie un model (din manual). Îl folosești apoi pentru oricâte adrese de pe bus.</div>
-        </div>
-        <div id="tplEditor"><div class="card mute">Alege un șablon din stânga sau creează unul nou.</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <span class="mute small">Șabloane:</span>
+        <div id="tplList" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <button class="btn sm" onclick="tplNew()">+ Șablon nou</button>
+        <label class="btn sec sm">Importă JSON<input type="file" accept=".json" style="display:none" onchange="tplImport(this)"></label>
       </div>
+      <div id="tplEditor"><div class="card mute">Alege un șablon de mai sus sau creează unul nou. Un șablon descrie un model de dispozitiv (din manual) și îl folosești pentru oricâte adrese de pe bus.</div></div>
     </div>
 
     <!-- scan + manual -->
@@ -559,7 +562,7 @@ async function scan(){$('scanSt').textContent='caut…';let first=true;
   $('scanSt').textContent='scanarea nu a terminat'}
 
 // ---------------------------------------------------------------- MODBUS
-let MBST={d:[],z:[],dem:false,pump:false}, mbSel=-1, tplVals={}, mbBusy=false, rdPrev=null, mdIdx=-1, mdAuto=false, znIdx=-1, znAuto=false;
+let MBST={d:[],z:[],dem:false,pump:false}, tplAddr=null, scanFirst=null, mbSel=-1, tplVals={}, mbBusy=false, rdPrev=null, mdIdx=-1, mdAuto=false, znIdx=-1, znAuto=false;
 const ROLES={entity:'entitate separată în HA',hidden:'doar afișat (nu în HA)',onoff:'termostat: pornit/oprit',setpoint:'termostat: setpoint',temp:'termostat: temp. cameră',humidity:'termostat: umiditate',demand:'cere căldură / releu intern'};
 const TYPES={u16:'U16',s16:'S16',u32:'U32',s32:'S32',f32:'float32',bit:'bit'};
 const FCS={1:'01 coil',2:'02 discrete',3:'03 holding',4:'04 input'};
@@ -588,7 +591,7 @@ async function mbJob(kind,body){
 // ---- templates
 function renderTplList(){const ts=CFG.templates||[];
   $('tplList').innerHTML=ts.map((t,i)=>{const used=(CFG.mbdevs||[]).filter(d=>d.tpl==t.id).length;
-    return '<button class="dev" style="text-align:left;cursor:pointer;color:var(--text);'+(i==mbSel?'border-color:var(--acc)':'')+'" onclick="tplPick('+i+')"><b>'+esc(t.name)+'</b><div class="meta">'+t.regs.length+' registre · '+(t.climate?'climate':'entități')+' · folosit de '+used+'</div></button>'}).join('')||'<div class="mute small">Niciun șablon.</div>'}
+    return '<button class="btn sm'+(i==mbSel?'':' sec')+'" onclick="tplPick('+i+')" title="'+t.regs.length+' registre · '+(t.climate?'climate':'entități')+' · folosit de '+used+'">'+esc(t.name)+' <span style="opacity:.7">('+used+')</span></button>'}).join('')||'<span class="mute small">niciunul</span>'}
 function tplPick(i){mbSel=i;tplVals={};renderTplList();renderTplEditor()}
 function tplNew(){const n=prompt('Nume șablon (ex. Termostat pardoseală):');if(!n)return;let id=slug(n)||'sablon';while((CFG.templates||[]).some(t=>t.id==id))id+='_2';
   CFG.templates.push({id,name:n,climate:false,wordSwap:false,group:true,fc16:false,poll:1000,regs:[]});setDirty(true);tplPick(CFG.templates.length-1)}
@@ -605,7 +608,8 @@ function regSet(ri,k,v){const g=CFG.templates[mbSel].regs[ri];
 function regAdd(fc,addr){const t=CFG.templates[mbSel];let id='r'+(addr||t.regs.length);while(t.regs.some(g=>g.id==id))id+='_';
   t.regs.push({id,name:'Registru '+hex4(addr||0),fc:fc||3,addr:addr||0,type:'u16',bit:0,scale:1,unit:'',cls:'',rw:false,role:'entity',min:0,max:100});setDirty(true);renderTplEditor();renderTplList()}
 function regDel(ri){CFG.templates[mbSel].regs.splice(ri,1);delete tplVals[ri];setDirty(true);renderTplEditor();renderTplList()}
-function tplTestAddr(){const t=CFG.templates[mbSel];const d=(CFG.mbdevs||[]).find(x=>x.tpl==t.id);return parseInt(($('tp_addr')||{}).value)||(d?d.addr:1)}
+function tplDefAddr(t){const d=(CFG.mbdevs||[]).find(x=>x.tpl==t.id);return tplAddr||(d?d.addr:(scanFirst||1))}
+function tplTestAddr(){const v=parseInt(($('tp_addr')||{}).value);return v>=1&&v<=247?v:tplDefAddr(CFG.templates[mbSel])}
 async function regTest(ri,quiet){const t=CFG.templates[mbSel],g=t.regs[ri],addr=tplTestAddr();
   try{const j=await mbJob('read',{addr,fc:g.fc,start:g.addr,count:mbWidth(g)});
     tplVals[ri]=j.ok?{raw:j.regs,val:mbDec(g,j.regs,t.wordSwap)}:{err:j.result}}catch(e){tplVals[ri]={err:e.message}}
@@ -619,31 +623,38 @@ async function regWrite(ri){const t=CFG.templates[mbSel],g=t.regs[ri];const s=pr
   try{if(g.type=='bit'&&g.fc==3){const j=await mbJob('read',{addr,fc:3,start:g.addr,count:1});if(!j.ok)throw new Error(j.result);cur=j.regs[0]}
     const e=mbEnc(t,g,val,cur);if(!confirm('Scriu la adresa '+addr+', registrul '+hex4(g.addr)+' (funcția '+e.fc+'): '+e.values.join(', ')+' ?'))return;
     const j=await mbJob('write',{addr,fc:e.fc,reg:g.addr,values:e.values});toast(j.ok?'Scris':'Eroare: '+j.result,!j.ok);await regTest(ri)}catch(x){toast(x.message,1)}}
-function renderTplEditor(){const t=CFG.templates[mbSel];if(!t){$('tplEditor').innerHTML='<div class="card mute">Alege un șablon din stânga sau creează unul nou.</div>';return}
+function renderTplEditor(){const t=CFG.templates[mbSel];if(!t){$('tplEditor').innerHTML='<div class="card mute">Alege un șablon de mai sus sau creează unul nou.</div>';return}
   const dev=(CFG.mbdevs||[]).find(x=>x.tpl==t.id);const sel=(o,v,fn)=>Object.entries(o).map(([k,l])=>'<option value="'+k+'"'+(String(k)==String(v)?' selected':'')+'>'+l+'</option>').join('');
   const roles=t.climate?ROLES:{entity:ROLES.entity,hidden:ROLES.hidden,demand:ROLES.demand};
   let h='<div class="card"><div class="row">'+
    '<div><label class="f">Nume șablon</label><input type="text" value="'+esc(t.name)+'" onchange="tplSet(\'name\',this.value)"></div>'+
    '<div><label class="f">ID</label><input type="text" value="'+esc(t.id)+'" onchange="tplSet(\'id\',this.value)"></div>'+
    '<div><label class="f">Citire la</label><select onchange="tplSet(\'poll\',parseInt(this.value))">'+sel({500:'0,5 s',1000:'1 s',2000:'2 s',5000:'5 s',10000:'10 s',30000:'30 s',60000:'60 s'},t.poll)+'</select></div>'+
-   '<div><label class="f">Adresă pentru test</label><input type="number" id="tp_addr" min="1" max="247" value="'+(dev?dev.addr:1)+'"></div></div>'+
+   '<div><label class="f">Adresă pentru test</label><input type="number" id="tp_addr" min="1" max="247" value="'+tplDefAddr(t)+'" oninput="tplAddr=parseInt(this.value)||null"></div></div>'+
    '<div class="acts small"><label><input type="checkbox" '+(t.climate?'checked':'')+' onchange="tplSet(\'climate\',this.checked)"> e termostat (entitate climate în HA)</label>'+
    '<label><input type="checkbox" '+(t.group?'checked':'')+' onchange="tplSet(\'group\',this.checked)"> citește registrele vecine într-o singură cerere</label>'+
    '<label><input type="checkbox" '+(t.wordSwap?'checked':'')+' onchange="tplSet(\'wordSwap\',this.checked)"> valori 32 biți în ordinea CDAB</label>'+
    '<label><input type="checkbox" '+(t.fc16?'checked':'')+' onchange="tplSet(\'fc16\',this.checked)"> scrie cu funcția 16 (nu 06)</label></div></div>';
   h+='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="flex:1;margin:0">Registre</h2><button class="btn sec sm" onclick="tplReadAll()">Citește tot de la adresa de test</button><button class="btn sm" onclick="regAdd()">+ Registru</button></div>'+
-   '<div style="overflow-x:auto"><table style="min-width:980px;margin-top:8px"><thead><tr><th>Nume / ID</th><th>Funcție</th><th>Adresă</th><th>Tip</th><th>Scală / unitate</th><th>RW · limite</th><th>Rol</th><th>Valoare</th><th></th></tr></thead><tbody>';
-  t.regs.forEach((g,i)=>{h+='<tr>'+
-   '<td><input type="text" value="'+esc(g.name)+'" onchange="regSet('+i+',\'name\',this.value)" style="min-width:140px"><input type="text" value="'+esc(g.id)+'" onchange="regSet('+i+',\'id\',this.value)" class="small" style="margin-top:3px;padding:3px 6px;font-size:12px"></td>'+
-   '<td><select onchange="regSet('+i+',\'fc\',this.value)">'+sel(FCS,g.fc)+'</select></td>'+
-   '<td><input type="text" value="'+hex4(g.addr)+'" onchange="regSet('+i+',\'addr\',this.value)" style="width:86px;font-family:ui-monospace,monospace"></td>'+
-   '<td>'+(g.fc<=2?'<span class="mute">bit</span>':'<select onchange="regSet('+i+',\'type\',this.value)">'+sel(TYPES,g.type)+'</select>'+(g.type=='bit'?'<input type="number" min="0" max="15" value="'+(g.bit||0)+'" onchange="regSet('+i+',\'bit\',this.value)" title="numărul bitului" style="width:60px;margin-top:3px">':''))+'</td>'+
-   '<td>'+(g.fc<=2||g.type=='bit'?'<span class="mute">—</span>':'<input type="number" step="any" value="'+g.scale+'" onchange="regSet('+i+',\'scale\',this.value)" title="valoare = brut × scală" style="width:80px"> <input type="text" value="'+esc(g.unit||'')+'" placeholder="unit." onchange="regSet('+i+',\'unit\',this.value)" style="width:60px;margin-top:3px">')+'</td>'+
-   '<td>'+(g.fc==2||g.fc==4?'<span class="mute">R</span>':'<label class="small"><input type="checkbox" '+(g.rw?'checked':'')+' onchange="regSet('+i+',\'rw\',this.checked)"> RW</label>')+(g.rw&&g.fc>2&&g.type!='bit'?'<div class="small"><input type="number" step="any" value="'+g.min+'" onchange="regSet('+i+',\'min\',this.value)" style="width:56px"> – <input type="number" step="any" value="'+g.max+'" onchange="regSet('+i+',\'max\',this.value)" style="width:56px"></div>':'')+'</td>'+
-   '<td><select style="min-width:180px" onchange="regSet('+i+',\'role\',this.value)">'+sel(roles,g.role)+'</select></td>'+
-   '<td id="tv_'+i+'" style="min-width:100px"></td>'+
-   '<td style="white-space:nowrap"><button class="btn sec sm" onclick="regTest('+i+')">Testează</button>'+(g.rw?' <button class="btn sec sm" onclick="regWrite('+i+')">Scrie…</button>':'')+' <button class="btn sec sm" onclick="regDel('+i+')" aria-label="Șterge registrul">✕</button></td></tr>'});
-  h+='</tbody></table></div>'+(t.regs.length?'':'<div class="mute small">Adaugă registrele din manual, sau din tabul „Scanare &amp; citire” cu „+ în șablon”.</div>')+'</div>';
+   '<div class="regs">';
+  t.regs.forEach((g,i)=>{const bitish=g.fc<=2||g.type=='bit';
+   const fld=(label,inner,wide)=>'<div'+(wide?' style="grid-column:span 2"':'')+'><label class="f">'+label+'</label>'+inner+'</div>';
+   h+='<div class="reg"><div class="reghead">'+
+    '<input type="text" value="'+esc(g.name)+'" onchange="regSet('+i+',\'name\',this.value)" aria-label="Nume registru" style="font-weight:600;flex:1 1 180px">'+
+    '<div id="tv_'+i+'" class="regval"></div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec sm" onclick="regTest('+i+')">Testează</button>'+(g.rw?'<button class="btn sec sm" onclick="regWrite('+i+')">Scrie…</button>':'')+'<button class="btn sec sm" onclick="regDel('+i+')" aria-label="Șterge registrul">✕</button></div></div>'+
+    '<div class="regf">'+
+    fld('ID (topic)','<input type="text" value="'+esc(g.id)+'" onchange="regSet('+i+',\'id\',this.value)">')+
+    fld('Funcție','<select onchange="regSet('+i+',\'fc\',this.value)">'+sel(FCS,g.fc)+'</select>')+
+    fld('Adresă','<input type="text" value="'+hex4(g.addr)+'" onchange="regSet('+i+',\'addr\',this.value)" style="font-family:ui-monospace,monospace">')+
+    (g.fc<=2?'':fld('Tip','<select onchange="regSet('+i+',\'type\',this.value)">'+sel(TYPES,g.type)+'</select>'))+
+    (g.fc>2&&g.type=='bit'?fld('Bitul (0-15)','<input type="number" min="0" max="15" value="'+(g.bit||0)+'" onchange="regSet('+i+',\'bit\',this.value)">'):'')+
+    (bitish?'':fld('Scală (× brut)','<input type="number" step="any" value="'+g.scale+'" onchange="regSet('+i+',\'scale\',this.value)">')+fld('Unitate','<input type="text" value="'+esc(g.unit||'')+'" placeholder="°C, %, kWh…" onchange="regSet('+i+',\'unit\',this.value)">'))+
+    fld('Acces',g.fc==2||g.fc==4?'<select disabled><option>doar citire</option></select>':'<select onchange="regSet('+i+',\'rw\',this.value==\'1\')"><option value="0"'+(g.rw?'':' selected')+'>doar citire</option><option value="1"'+(g.rw?' selected':'')+'>citire + scriere</option></select>')+
+    (g.rw&&!bitish?fld('Minim','<input type="number" step="any" value="'+g.min+'" onchange="regSet('+i+',\'min\',this.value)">')+fld('Maxim','<input type="number" step="any" value="'+g.max+'" onchange="regSet('+i+',\'max\',this.value)">'):'')+
+    fld('Rol','<select onchange="regSet('+i+',\'role\',this.value)">'+sel(roles,g.role)+'</select>',true)+
+    '</div></div>'});
+  h+='</div>'+(t.regs.length?'':'<div class="mute small">Adaugă registrele din manual, sau din tabul „Scanare &amp; citire” cu „+ în șablon”.</div>')+'</div>';
   // HA preview
   const ent=[];const idx=r=>t.regs.find(g=>g.role==r);
   if(t.climate){const tp=idx('temp'),sp=idx('setpoint'),oo=idx('onoff'),dm=idx('demand');
@@ -654,9 +665,9 @@ function renderTplEditor(){const t=CFG.templates[mbSel];if(!t){$('tplEditor').in
   $('tplEditor').innerHTML=h;renderTplVals()}
 
 // ---- scan + manual
-function scanProgress(j){if(j.kind!='scan')return;$('scSt').textContent=j.running?'adresa '+j.cur+' / '+j.to+'…':'gata în '+(j.ms/1000).toFixed(1)+' s · '+j.hits.length+' răspunsuri';
+function scanProgress(j){if(j.kind!='scan')return;if(j.hits&&j.hits.length&&!scanFirst)scanFirst=j.hits[0].addr;$('scSt').textContent=j.running?'adresa '+j.cur+' / '+j.to+'…':'gata în '+(j.ms/1000).toFixed(1)+' s · '+j.hits.length+' răspunsuri';
   $('scHits').innerHTML=j.hits.length?'<tr><th>Adresă</th><th>Răspuns</th><th>Configurat ca</th><th></th></tr>'+j.hits.map(h=>'<tr><td><b>'+h.addr+'</b></td><td class="'+(h.exc?'':'okc')+'">'+(h.exc?'răspunde ('+esc(h.exc)+')':'OK')+'</td><td>'+(h.dev?esc(h.dev)+' · '+esc(h.tpl):'<span class="mute">—</span>')+'</td><td style="text-align:right;white-space:nowrap"><button class="btn sec sm" onclick="$(\'rd_addr\').value='+h.addr+';$(\'rd_addr\').scrollIntoView({behavior:\'smooth\'})">Citește</button>'+(h.dev?'':' <button class="btn sm" onclick="editMbDev(-1,'+h.addr+')">Adaugă pe bus</button>')+'</td></tr>').join(''):(j.running?'':'<tr><td class="mute">Niciun răspuns. Verifică viteza, formatul și firele A/B.</td></tr>')}
-async function mbScan(){$('scBtn').disabled=true;$('scHits').innerHTML='';
+async function mbScan(){$('scBtn').disabled=true;$('scHits').innerHTML='';scanFirst=null;
   try{await mbJob('scan',{from:parseInt($('sc_from').value),to:parseInt($('sc_to').value),baud:parseInt($('sc_baud').value),fmt:$('sc_fmt').value,timeout:parseInt($('sc_to_ms').value)})}catch(e){toast(e.message,1)}
   $('scBtn').disabled=false}
 async function mbRead(){if(mbBusy)return;const start=pnum($('rd_start').value),fc=parseInt($('rd_fc').value),count=parseInt($('rd_count').value),addr=parseInt($('rd_addr').value);

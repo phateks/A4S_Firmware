@@ -148,6 +148,9 @@ Logica zonelor rulează local, la fiecare secundă, fără HA. Topicuri MQTT:
 Termostatele actuale (adresele 1–11, 9600 8N1) au un șablon gata de făcut din registrele cunoscute:
 - `0x0000` bit 0, RW: pornit/oprit, rol `onoff`;
 - `0x0004` U16 ×0.1, RW, 15–35: rol `setpoint`;
-- `0x0006` U16 ×0.1: rol `temp`.
+- `0x0006` U16 ×0.1: rol `temp`;
+- `0x0008` bit 0: încălzește (releul intern), rol `demand`.
 
-Registrul „cere căldură” (starea releului intern) se poate căuta cu citirea manuală live: schimbi setpoint-ul până face clic releul și vezi care registru se schimbă.
+Șablonul complet e în `templates/termostat-pardoseala.json` (Modbus → Șabloane → Importă JSON).
+
+Pentru un model nou de termostat, registrul „cere căldură” se caută cu citirea manuală live: schimbi setpoint-ul până face clic releul și vezi care registru se schimbă.

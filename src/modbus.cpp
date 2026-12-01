@@ -29,6 +29,7 @@ struct DevRt {
   uint8_t fails = 0;
   uint32_t lastOk = 0, nextPoll = 0;
   uint32_t okCount = 0, errCount = 0;
+  bool estHeat = false;        // estimated heating state (no zone / demand register)
 };
 struct ZoneRt {
   bool heating = false, failsafe = false;
@@ -112,16 +113,21 @@ static size_t transact(const uint8_t* req, size_t len, uint8_t* resp, size_t cap
   U.flush();  // wait until sent
   uint32_t charUs = 11000000UL / (curBaud_ ? curBaud_ : 9600);
   uint32_t gapMs = (uint32_t)(charUs * 4 / 1000) + 2;  // > 3.5 character times
+  // Wait for exactly the expected length (known from the request). The UART driver hands
+  // bytes over in chunks, so a pause between bytes does NOT mean the frame has ended.
   uint32_t t0 = millis(), last = 0;
   size_t n = 0;
-  while (millis() - t0 < timeoutMs) {
+  for (;;) {
     while (U.available() && n < cap) {
       resp[n++] = U.read();
       last = millis();
     }
-    if (n >= 5 && (resp[1] & 0x80)) break;  // exception frame
-    if (n >= expected) break;
-    if (n > 0 && millis() - last > gapMs) break;
+    if (n >= 5 && (resp[1] & 0x80)) break;  // exception frame (5 bytes)
+    if (n >= expected || n >= cap) break;
+    uint32_t now = millis();
+    if (n == 0 && now - t0 >= timeoutMs) break;                    // no answer
+    if (n > 0 && now - t0 >= timeoutMs && now - last > 50) break;  // answer stopped midway
+    if (now - t0 >= timeoutMs + 1000u) break;                      // hard limit
     delay(1);
   }
   if (txLog) hex(*txLog, req, len);
@@ -548,6 +554,18 @@ bool deviceJson(int dev, JsonObject o, bool& online) {
       if (cfg_.zones[z].devIdx == dev) action = zrt_[z].heating ? "heating" : "idle";
   int di = t.roleIndex(MR_DEMAND);
   if (!action && di >= 0 && r.ok[di]) action = r.val[di] >= 0.5f ? "heating" : "idle";
+  if (!action) {
+    // No zone and no demand register: estimate like the old ESPHome thermostat
+    // (starts 0.2 °C below the setpoint, stops 0.1 °C above it)
+    int ti = t.roleIndex(MR_TEMP), si = t.roleIndex(MR_SETPOINT);
+    if (ti >= 0 && si >= 0 && r.ok[ti] && r.ok[si]) {
+      DevRt& w = rt_[dev];
+      float tmp = r.val[ti], sp = r.val[si];
+      if (w.estHeat) w.estHeat = tmp < sp + 0.1f;
+      else w.estHeat = tmp <= sp - 0.2f;
+      action = w.estHeat ? "heating" : "idle";
+    }
+  }
   if (action) o["_action"] = action;
   return true;
 }
