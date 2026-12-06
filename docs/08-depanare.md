@@ -44,6 +44,16 @@ Placa nu apare în HA, deși MQTT e conectat: verifică în HA că integrarea MQ
 
 În log, fiecare scriere Modbus apare ca `[mb] write <dispozitiv>.<registru> = <valoare> -> ok / <eroare>`.
 
+## Actualizare din GitHub
+
+| Mesaj | Cauză |
+|---|---|
+| „Niciun release găsit. Dacă repo-ul e privat…” | repo privat fără token, sau încă niciun tag `fw-v*` publicat |
+| „GitHub refuză accesul (HTTP 401/403)” | token expirat, greșit, sau fără acces *Contents: Read-only* la repo |
+| „GitHub nu răspunde” | placa nu are acces la internet (DNS, gateway, VLAN fără ieșire) |
+| „Release-ul nu are fișierul de actualizare” | workflow-ul a eșuat la release. Vezi tabul Actions pe GitHub. |
+| „SHA-256 diferit…” / „conexiune închisă” | descărcare coruptă sau întreruptă. Firmware-ul vechi rămâne, încearcă din nou. |
+
 ## Configurație
 
 - **Salvarea e refuzată:** mesajul spune exact ce regulă nu e respectată (ieșire folosită de două ori, ID duplicat, dimmer pe releu…).

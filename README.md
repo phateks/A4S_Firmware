@@ -17,7 +17,8 @@ Firmware propriu pentru controlerul central al casei: **Kincony KC868-A4S** + pl
 | Senzori | Orice intrare poate apărea în HA ca `binary_sensor` (ușă, fereastră, mișcare…). |
 | Modbus RTU | Scanare bus, citire/scriere manuală, șabloane de dispozitive construite din manual, termostate ca entități `climate`. |
 | Încălzire | Zone pe termostat, cu decizia luată fie de termostat, fie de placă. Releu pentru cererea centralei, pompă de circulație cu întârziere la oprire. |
-| Întreținere | Backup/restaurare configurație, actualizare firmware din browser (OTA), parolă pe interfață, stare live a tuturor intrărilor și ieșirilor. |
+| Întreținere | Backup/restaurare configurație, actualizare firmware **direct din release-urile GitHub** (cu verificare SHA-256) sau din browser, parolă pe interfață, stare live a tuturor intrărilor și ieșirilor. |
+| Release | Automat pe GitHub la fiecare tag `fw-v*`: `.bin` de actualizare + imagine completă pentru plăci noi. |
 
 ## Pornire rapidă
 
@@ -31,7 +32,7 @@ Firmware propriu pentru controlerul central al casei: **Kincony KC868-A4S** + pl
 
 | Ghid | Conține |
 |---|---|
-| [01 – Instalare](docs/01-instalare.md) | Compilare, prima încărcare prin USB, actualizări prin rețea, teste pe PC |
+| [01 – Instalare](docs/01-instalare.md) | Compilare, prima încărcare prin USB, actualizare din GitHub, release-uri, teste pe PC |
 | [02 – Prima pornire](docs/02-prima-pornire.md) | AP de configurare, WiFi/LAN, MQTT, parolă, revenire în modul AP |
 | [03 – Interfața web](docs/03-interfata.md) | Ce face fiecare tab, cu capturi |
 | [04 – Lumini și relee](docs/04-lumini-si-relee.md) | Comutatoare, dimmere, senzori: cum se configurează și cum reacționează |
@@ -53,9 +54,11 @@ src/mqtt.*         MQTT + Home Assistant discovery
 src/mb_core.*      Modbus: cadre, CRC, decodare, plan de citire, logica zonelor (testabil pe PC)
 src/modbus.*       taskul Modbus: citire periodică, zone, scanare / citire / scriere manuală
 src/web.*          server web, API REST, WebSocket live, OTA
+src/ghupdate.*     actualizare din release-urile GitHub (caută / instalează, SHA-256)
 src/main.cpp       taskul I/O (10 ms) + bucla principală
 web/index.html     interfața (inclusă automat în firmware la compilare)
 templates/         șabloane Modbus gata de importat
 test/host/         teste unitare pe PC
 docs/              documentația și capturile de ecran
+.github/workflows/ build + release automat la tag fw-v*
 ```

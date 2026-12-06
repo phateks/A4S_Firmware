@@ -34,7 +34,7 @@ Pe fiecare MCP23017, intrările urmează ordinea: GPB6, GPB5 … GPB0, apoi GPA0
 |---|---|
 | I²C | SDA GPIO4, SCL GPIO16, 400 kHz |
 | RS485 (Modbus) | TX GPIO32, RX GPIO33, direcție automată |
-| Ethernet LAN8720 | MDC GPIO23, MDIO GPIO18, ceas GPIO17 (ieșire), PHY 0 |
+| Ethernet LAN8720 | MDC GPIO23, MDIO GPIO18, ceas GPIO17 (ieșire), PHY 0; RMII fix: TXD0 GPIO19, TX_EN GPIO21, TXD1 GPIO22, RXD0 GPIO25, RXD1 GPIO26, CRS_DV GPIO27 |
 | Buton BOOT | GPIO0: ținut 10 s → modul de configurare |
 
 ## Temporizări

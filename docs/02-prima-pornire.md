@@ -16,7 +16,7 @@ După conectare, telefonul sau laptopul deschide de obicei singur pagina (captiv
 
 ## 2. Rețeaua
 
-1. **Conexiune:** **WiFi** sau **LAN (Ethernet)**. LAN-ul folosește portul de rețea al A4S (LAN8720).
+1. **Conexiune:** **WiFi** sau **LAN (Ethernet)**. LAN-ul folosește portul de rețea al A4S (LAN8720) și e varianta recomandată pentru placa din tablou: răspuns mai rapid, fără probleme de semnal. Cu LAN ales, WiFi-ul rămâne oprit și pornește doar pentru AP-ul de configurare, când e nevoie.
 2. **Pentru WiFi:** apasă **Caută rețele**, alege rețeaua din listă și scrie parola.
 3. **Adresare:** **DHCP** (automat) sau **IP fix** (IP, gateway, mască, DNS opțional). Poți lăsa DHCP și face o rezervare de IP în router.
 4. **Nume în rețea:** implicit `housemaster`. Interfața va fi și la `http://housemaster.local`.

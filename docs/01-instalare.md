@@ -46,16 +46,60 @@ pio device monitor          # log serial, 115200
 
 ## Actualizări ulterioare (prin rețea)
 
-Ai două variante:
+Ai trei variante:
 
-1. **Din PlatformIO:**
+1. **Direct de pe GitHub (cel mai simplu):** interfața plăcii → **Sistem → Actualizare firmware** → **Caută actualizare**. Dacă există un release mai nou, apare cu lista de modificări și butonul **Actualizează la x.y.z**.
+
+   ![Actualizare din GitHub](img/15-actualizare-github.png)
+
+   - Placa descarcă singură `house_master-x.y.z.bin` din release, prin HTTPS.
+   - Verifică amprenta SHA-256 publicată de GitHub, scrie fișierul și repornește.
+   - Dacă descărcarea se întrerupe sau amprenta nu se potrivește, rămâne firmware-ul vechi.
+   - Luminile, intrările și încălzirea merg normal pe durata descărcării.
+   - **Reinstalează** pune din nou ultimul release (de exemplu peste o versiune compilată local).
+
+   Placa are nevoie de acces la internet. **Dacă repo-ul e privat**, vezi [mai jos](#repo-privat-token-github).
+2. **Din PlatformIO:**
    ```bash
    pio run -e kc868_a4s_ota -t upload
    ```
    Trimite firmware-ul la `http://housemaster.local/update`. Dacă numele `.local` nu se rezolvă pe PC sau ai pus parolă pe interfață, modifică `upload_command` în `platformio.ini`: pune IP-ul plăcii și adaugă `-u admin:PAROLA`. Nu da commit cu parola în fișier.
-2. **Din browser:** tabul **Sistem → Actualizare firmware**, alegi `.pio/build/kc868_a4s/firmware.bin`. Placa repornește singură după încărcare.
+3. **Din browser, manual:** **Sistem → Actualizare firmware → Încarcă manual un fișier .bin** → `house_master-x.y.z.bin` din release (nu cel `-factory`) sau `.pio/build/kc868_a4s/firmware.bin`. Placa repornește singură după încărcare.
 
 Configurația (rețea, dispozitive, Modbus) se păstrează la actualizare. E salvată separat, în memoria plăcii.
+
+## Release-uri (GitHub Actions)
+
+`.github/workflows/firmware-release.yml` construiește firmware-ul pe GitHub la fiecare tag `fw-v*`:
+
+```bash
+git tag fw-v1.2.0
+git push origin fw-v1.2.0
+```
+
+Workflow-ul:
+
+1. Pune versiunea din tag în firmware (`FW_VERSION`). O vezi apoi în interfață și în Home Assistant.
+2. Rulează testele pe PC, apoi compilează.
+3. Creează release-ul **Firmware 1.2.0**, cu:
+   - `house_master-1.2.0.bin`: fișierul de actualizare, pe care îl descarcă placa singură;
+   - `house_master-1.2.0-factory.bin`: imaginea completă pentru o placă nouă, de scris la adresa `0x0`:
+     `esptool --chip esp32 write-flash 0x0 house_master-1.2.0-factory.bin`;
+   - `SHA256SUMS.txt`.
+4. Textul release-ului conține mesajele commit-urilor de la tag-ul anterior (titlu + descriere), apoi instrucțiunile de instalare. Lista de modificări apare și în interfața plăcii, la „Ce e nou”.
+
+Pentru un build de test fără release: **Actions → Firmware release → Run workflow**. Fișierele apar ca artifact.
+
+### Repo privat: token GitHub
+
+Repo-ul [`phateks/A4S_Firmware`](https://github.com/phateks/A4S_Firmware) e public, deci placa citește release-urile fără token, iar câmpul **Token GitHub** rămâne gol. Tokenul e necesar doar dacă repo-ul redevine privat: pentru un repo privat, GitHub răspunde la cererile fără autentificare ca și cum repo-ul nu ar exista. În cazul ăsta:
+
+1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. **Repository access:** *Only select repositories* → `A4S_Firmware`.
+3. **Permissions → Repository permissions → Contents: Read-only**. Restul rămâne „No access”.
+4. Copiază tokenul în interfața plăcii, la **Sistem → General → Token GitHub**, apoi **Salvează**.
+
+Tokenul se păstrează doar pe placă. Nu apare în backup și nici în răspunsurile interfeței. Placa îl trimite doar către `api.github.com`, nu și către serverul de stocare spre care redirecționează GitHub. La un repo public, câmpul rămâne gol.
 
 ## Teste pe PC
 

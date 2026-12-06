@@ -159,6 +159,13 @@ int main() {
     JsonDocument out;
     configToJson(c, out.to<JsonObject>(), true);
     CHECK(out["mqtt"]["pass"] == "" && out["mqtt"]["passSet"] == true);
+    {
+      JsonDocument t; deserializeJson(t, R"({"sys":{"ghToken":"github_pat_x"}})");
+      Config ct; std::string et;
+      CHECK(configFromJson(t.as<JsonVariantConst>(), c, ct, et) && ct.sys.ghToken == "github_pat_x");
+      JsonDocument ot; configToJson(ct, ot.to<JsonObject>(), true);
+      CHECK(ot["sys"]["ghToken"] == "" && ot["sys"]["ghTokenSet"] == true);
+    }
     out["mqtt"].remove("pass");
     out["net"].remove("pass");
     Config c2;

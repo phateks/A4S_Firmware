@@ -59,8 +59,8 @@ Broker, cont, prefixe. Se aplică imediat, fără repornire. Vezi [02 – Prima 
 
 | Secțiune | Ce face |
 |---|---|
-| General | Numele plăcii (așa apare în HA), parola interfeței (utilizator `admin`), frecvența PWM a PCA9685 (implicit 1000 Hz). |
+| General | Numele plăcii (așa apare în HA), parola interfeței (utilizator `admin`), frecvența PWM a PCA9685 (implicit 1000 Hz), tokenul GitHub (doar pentru repo privat). |
 | Hardware | Fiecare cip I²C cu adresa lui și starea OK / lipsă. Versiunea de firmware, ID-ul, MAC-ul, uptime-ul, memoria liberă. |
 | Backup / restaurare | **Descarcă backup** salvează toată configurația ca JSON, fără parole. **Restaurează** încarcă un astfel de fișier; parolele existente se păstrează. |
-| Actualizare firmware | Încarci `firmware.bin` din browser, cu bară de progres. Placa repornește singură. |
+| Actualizare firmware | Versiunea instalată și ultima de pe GitHub. **Caută actualizare** → **Actualizează la x.y.z** descarcă și instalează release-ul, cu verificare SHA-256 și lista de modificări. **Încarcă manual un fișier .bin** pentru un fișier de pe PC. Detalii în [01 – Instalare](01-instalare.md#actualizări-ulterioare-prin-rețea). |
 | Repornire | Repornire simplă; **Mod configurare (AP)**; **Resetare din fabrică**, care șterge toată configurația. |

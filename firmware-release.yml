@@ -1,0 +1,117 @@
+# Firmware build + GitHub release for House Master (KC868-A4S + IOExtender)
+#
+# Release:   git tag fw-v1.2.0 && git push origin fw-v1.2.0
+#            -> builds, creates the release "Firmware 1.2.0" with:
+#               house_master-1.2.0.bin          (update: web UI "Sistem -> Actualizare firmware" or pio ..._ota)
+#               house_master-1.2.0-factory.bin  (full image for a new board, flash at 0x0)
+#            Release text = the messages of the commits since the previous fw-v* tag
+#            (subject + description), then the install instructions.
+# Test only: Actions -> "Firmware release" -> Run workflow (builds, no release, files as artifact)
+#
+# The version shown in the web UI / Home Assistant is taken from the tag
+# (FW_VERSION in src/app.h is overwritten during the build).
+name: Firmware release
+
+on:
+  push:
+    tags: ["fw-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history + tags, for the list of changes
+
+      - name: Version from tag
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/fw-v* ]]; then
+            VER="${GITHUB_REF#refs/tags/fw-v}"
+          else
+            VER="$(grep -oP '#define FW_VERSION "\K[^"]+' src/app.h)-dev+${GITHUB_SHA::7}"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          sed -i "s/#define FW_VERSION \".*\"/#define FW_VERSION \"$VER\"/" src/app.h
+          grep FW_VERSION src/app.h
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/libdeps
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO + esptool
+        run: pip install -U platformio esptool
+
+      - name: Unit tests (PC)
+        run: |
+          pio pkg install -e kc868_a4s
+          g++ -std=c++17 -I src -I .pio/libdeps/kc868_a4s/ArduinoJson/src test/host/test_main.cpp \
+              src/logic.cpp src/hw_map.cpp src/config_json.cpp src/mb_core.cpp -o hmtest
+          ./hmtest
+
+      - name: Build
+        run: pio run -e kc868_a4s
+
+      - name: Package
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          B=.pio/build/kc868_a4s
+          mkdir -p dist
+          cp "$B/firmware.bin" "dist/house_master-$VER.bin"
+          # ESP32 (classic): bootloader at 0x1000; the factory image starts at 0x0
+          esptool --chip esp32 merge-bin -o "dist/house_master-$VER-factory.bin" \
+            --flash-mode dio --flash-size 4MB \
+            0x1000 "$B/bootloader.bin" \
+            0x8000 "$B/partitions.bin" \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 "$B/firmware.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: house_master-${{ steps.ver.outputs.version }}
+          path: dist/*
+
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/fw-v')
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          PREV=$(git describe --tags --abbrev=0 --match 'fw-v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          RANGE="${PREV:+$PREV..}${GITHUB_REF_NAME}"
+          echo "Changes in $RANGE"
+          N="$RUNNER_TEMP/notes.md"
+          {
+            echo "### Modificări"
+            # commit subject as a bullet, the description indented under it; automatic trailers left out
+            CHG=$(git log --no-merges --reverse --format='- %s%n%w(0,2,2)%b' "$RANGE" -- src web scripts platformio.ini templates .github \
+                  | grep -viE '^\s*(Co-Authored-By|Claude-Session|Signed-off-by):' | sed '/^\s*$/d')
+            if [ -n "$CHG" ]; then echo "$CHG"; else echo "- (nicio modificare în firmware)"; fi
+            echo
+            echo "### Instalare"
+            echo "- **Placă deja cu acest firmware:** interfața web → **Sistem → Actualizare firmware** → **Caută actualizare** (descarcă singură de aici), sau manual \`house_master-$VER.bin\`. Configurația se păstrează."
+            echo "- **Placă nouă (USB):** \`house_master-$VER-factory.bin\` la adresa \`0x0\`, de exemplu cu"
+            echo "  \`esptool --chip esp32 write-flash 0x0 house_master-$VER-factory.bin\`"
+            echo "  sau din browser cu https://espressif.github.io/esptool-js/"
+          } > "$N"
+          cat "$N"
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/fw-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Firmware ${{ steps.ver.outputs.version }}
+          files: dist/*
+          body_path: ${{ runner.temp }}/notes.md

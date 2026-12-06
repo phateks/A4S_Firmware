@@ -28,6 +28,7 @@ struct SysCfg {
   std::string host = "housemaster";      // mDNS host name -> housemaster.local
   std::string admin;                     // web UI password (user "admin"), empty = none
   uint16_t pcaFreq = 1000;               // PCA9685 PWM frequency (Hz)
+  std::string ghToken;                   // GitHub token (read-only), only for a private repository
 };
 
 struct SensorCfg {

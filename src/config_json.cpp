@@ -168,6 +168,7 @@ bool configFromJson(JsonVariantConst j, const Config& old, Config& c, std::strin
     if (!s["name"].isNull()) c.sys.name = str(s["name"]);
     if (!s["host"].isNull()) c.sys.host = str(s["host"]);
     if (s["admin"].is<const char*>()) c.sys.admin = str(s["admin"]);
+    if (s["ghToken"].is<const char*>()) c.sys.ghToken = str(s["ghToken"]);
     if (!s["pcaFreq"].isNull()) c.sys.pcaFreq = clampv<int>(s["pcaFreq"].as<int>(), 24, 1500);
     if (c.sys.host.empty()) c.sys.host = "housemaster";
   }
@@ -402,6 +403,7 @@ void configToJson(const Config& c, JsonObject j, bool redact) {
   s["name"] = c.sys.name;
   s["host"] = c.sys.host;
   putSecret(s, "admin", c.sys.admin, redact);
+  putSecret(s, "ghToken", c.sys.ghToken, redact);
   s["pcaFreq"] = c.sys.pcaFreq;
 
   char buf[8];

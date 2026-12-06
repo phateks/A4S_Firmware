@@ -78,6 +78,9 @@ th{color:var(--mute);font-weight:500}
 .regval{min-width:110px;text-align:right}
 .regf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 10px;margin-top:4px}
 .regf label.f{margin:6px 0 2px}
+.ghrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.ghrow span:first-child{color:var(--mute)}
+.ghnotes{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}.ghnotes ul{margin:4px 0;padding-left:18px}.ghnotes li{margin:3px 0}.ghnotes .d{color:var(--mute);font-size:12px}
+.ghman{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ghman summary{cursor:pointer;color:var(--mute);font-size:13px}
 .nets{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 .nets div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between}
 .nets div:hover{background:var(--panel2)}
@@ -276,6 +279,8 @@ progress{width:100%}
         <div><label class="f">Parolă interfață (utilizator admin) <span id="s_adminSet" class="mute"></span></label><input type="password" id="s_admin" placeholder="neschimbată"></div>
         <div><label class="f">Frecvență PWM PCA9685 (Hz)</label><input type="number" id="s_freq" min="24" max="1500"></div>
       </div>
+      <label class="f">Token GitHub <span id="s_ghTokenSet" class="mute"></span></label><input type="password" id="s_ghToken" autocomplete="off">
+      <div class="mute small">Doar dacă repo-ul firmware-ului e privat: un token „fine-grained” cu acces <b>Contents: Read-only</b> la repo, ca placa să poată citi release-urile. Pentru repo public lasă gol.</div>
       <div class="acts"><button class="btn" onclick="saveSys()">Salvează</button></div>
     </div>
     <div class="card"><h2>Hardware</h2><table><tbody id="chipTable"></tbody></table><div id="sysInfo" class="mute small" style="margin-top:8px"></div></div>
@@ -285,9 +290,21 @@ progress{width:100%}
         <label class="btn sec">Restaurează din fișier<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
     </div>
     <div class="card"><h2>Actualizare firmware</h2>
-      <div class="mute small">Fișierul <code>firmware.bin</code> din <code>.pio/build/kc868_a4s/</code>.</div>
-      <div class="acts"><label class="btn sec">Alege firmware.bin<input type="file" accept=".bin" style="display:none" onchange="ota(this)"></label></div>
-      <progress id="otaP" value="0" max="100" style="display:none;margin-top:10px"></progress>
+      <div class="ghrow"><span>Versiune instalată</span><b id="ghCur">–</b></div>
+      <div class="ghrow"><span>Ultima versiune pe GitHub</span><span id="ghLat" class="mute">–</span></div>
+      <div id="ghMsg" class="small" style="margin-top:8px;display:none"></div>
+      <div id="ghNotes" class="ghnotes" style="display:none"></div>
+      <progress id="ghP" value="0" max="100" style="display:none;margin-top:10px"></progress>
+      <div class="acts">
+        <button id="ghChk" class="btn sec" onclick="ghCheck()">Caută actualizare</button>
+        <button id="ghInst" class="btn" style="display:none" onclick="ghInstall(0)"></button>
+        <button id="ghRe" class="btn sec sm" style="display:none" onclick="ghInstall(1)"></button>
+      </div>
+      <details class="ghman"><summary>Încarcă manual un fișier .bin</summary>
+        <div class="mute small" style="margin-top:6px">Fișierul <code>house_master-X.Y.Z.bin</code> din release (nu cel <code>-factory</code>) sau <code>firmware.bin</code> din <code>.pio/build/kc868_a4s/</code>.</div>
+        <div class="acts"><label class="btn sec">Alege fișierul .bin<input type="file" accept=".bin" style="display:none" onchange="ota(this)"></label></div>
+        <progress id="otaP" value="0" max="100" style="display:none;margin-top:10px"></progress>
+      </details>
     </div>
     <div class="card"><h2>Repornire</h2>
       <div class="acts">
@@ -542,9 +559,9 @@ function saveNet(){if($('n_mode').value=='wifi'&&!$('n_ssid').value.trim()){toas
   if($('n_pass').value)n.pass=$('n_pass').value;sendCfg({net:n,sys:{host:$('s_host').value.trim()}},'Rețea salvată')}
 function saveMqtt(){const m={enabled:$('m_en').value=='1',host:$('m_host').value.trim(),port:parseInt($('m_port').value)||1883,user:$('m_user').value.trim(),base:$('m_base').value.trim(),disc:$('m_disc').value.trim()};
   if($('m_pass').value)m.pass=$('m_pass').value;sendCfg({mqtt:m},'MQTT salvat')}
-function saveSys(){const s={name:$('s_name').value.trim(),pcaFreq:parseInt($('s_freq').value)||1000};if($('s_admin').value)s.admin=$('s_admin').value;sendCfg({sys:s},'Salvat')}
+function saveSys(){const s={name:$('s_name').value.trim(),pcaFreq:parseInt($('s_freq').value)||1000};if($('s_admin').value)s.admin=$('s_admin').value;if($('s_ghToken').value)s.ghToken=$('s_ghToken').value.trim();sendCfg({sys:s},'Salvat')}
 function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){toast('Fișier JSON invalid',1);return}
-  ['net','mqtt','sys'].forEach(k=>{if(j[k]){delete j[k].pass;delete j[k].passSet;delete j[k].admin;delete j[k].adminSet}});
+  ['net','mqtt','sys'].forEach(k=>{if(j[k]){delete j[k].pass;delete j[k].passSet;delete j[k].admin;delete j[k].adminSet;delete j[k].ghToken;delete j[k].ghTokenSet}});
   if(confirm('Restaurez configurația din '+f.name+'? (parolele existente se păstrează)'))sendCfg(j,'Configurație restaurată')};r.readAsText(f);inp.value=''}
 function ota(inp){const f=inp.files[0];if(!f)return;if(!confirm('Încarc '+f.name+' ('+Math.round(f.size/1024)+' kB)?')){inp.value='';return}
   const p=$('otaP');p.style.display='block';const x=new XMLHttpRequest();const fd=new FormData();fd.append('firmware',f,f.name);
@@ -741,13 +758,45 @@ function renderMb(){if(!CFG)return;['templates','mbdevs','zones'].forEach(k=>CFG
   $('bus_baud').value=String(CFG.modbus.baud);$('bus_fmt').value=CFG.modbus.fmt;$('bus_to').value=CFG.modbus.timeout;
   renderMbDevs();renderZones();renderHeatSel()}
 
+// ---------------------------------------------------------------- firmware update from GitHub
+let GH=null,ghT=0;
+function ghNotesHtml(t){if(!t)return'';let h='',inL=false;for(const ln of t.split('\n')){const m=ln.match(/^\s*[-*]\s+(.*)/);
+  if(m){if(!inL){h+='<ul>';inL=true}h+='<li>'+esc(m[1])+'</li>'}else if(ln.trim()){if(inL){h=h.replace(/<\/li>$/,'<div class="d">'+esc(ln.trim())+'</div></li>')}else h+='<div>'+esc(ln.trim())+'</div>'}}
+  return h+(inL?'</ul>':'')}
+function renderGh(){const g=GH;if(!g)return;$('ghCur').textContent=g.cur;
+  const kb=n=>Math.round(n/1024)+' kB';
+  $('ghLat').textContent=g.latest?(g.latest+(g.date?' · '+g.date:'')):'–';$('ghLat').className=g.newer?'':'mute';
+  const msg=$('ghMsg'),st=g.state,busy=st=='checking'||st=='downloading'||st=='done';
+  let m='',col='';
+  if(st=='checking')m='Întreb GitHub…';
+  else if(st=='available'){m='● Versiune nouă disponibilă: '+g.latest+' ('+kb(g.size)+')';col='var(--ok)'}
+  else if(st=='uptodate')m=g.ahead?'Versiunea instalată e mai nouă decât ultimul release.':'Ai ultima versiune.';
+  else if(st=='downloading')m='Descarc de pe GitHub și scriu în flash… '+kb(g.done||0)+' / '+kb(g.size)+' · luminile și încălzirea merg în continuare';
+  else if(st=='done'){m='Instalat și verificat'+(g.verified?' (SHA-256 ✓)':'')+', repornesc…';col='var(--ok)'}
+  else if(st=='failed'){m=g.err||'Eroare';col='var(--err)'}
+  msg.style.display=m?'block':'none';msg.textContent=m;msg.style.color=col;
+  const n=$('ghNotes');const showN=g.notes&&(st=='available'||st=='downloading');n.style.display=showN?'block':'none';
+  if(showN)n.innerHTML='<b>Ce e nou în '+esc(g.latest)+'</b>'+ghNotesHtml(g.notes);
+  const p=$('ghP');p.style.display=st=='downloading'||st=='done'?'block':'none';p.value=st=='done'?100:(g.size?(g.done||0)/g.size*100:0);
+  $('ghChk').disabled=busy;$('ghChk').style.display=st=='done'?'none':'';
+  const i=$('ghInst');i.style.display=st=='available'?'':'none';i.textContent='Actualizează la '+(g.latest||'');
+  const r=$('ghRe');r.style.display=g.latest&&!g.newer&&(st=='uptodate'||st=='failed')?'':'none';r.textContent='Reinstalează '+(g.latest||'');
+  if(st=='failed'&&g.newer){i.style.display='';i.textContent='Încearcă din nou: '+g.latest}}
+async function ghPoll(){clearTimeout(ghT);try{GH=await api('/api/fw/status');renderGh();
+  if(GH.state=='done'){setTimeout(()=>location.reload(),15000);return}
+  if(GH.state=='checking'||GH.state=='downloading')ghT=setTimeout(ghPoll,700)}catch(e){ghT=setTimeout(ghPoll,2000)}}
+async function ghCheck(){try{const j=await api('/api/fw/check',{method:'POST'});GH=j.st;renderGh();ghPoll()}catch(e){toast(e.message,1)}}
+async function ghInstall(force){const g=GH||{};
+  if(!confirm((force?'Reinstalez ':'Actualizez la ')+g.latest+' de pe GitHub? Placa repornește la final.'))return;
+  try{const j=await api('/api/fw/install'+(force?'?force=1':''),{method:'POST'});GH=j.st;renderGh();if(!j.ok)toast(j.err,1);ghPoll()}catch(e){toast(e.message,1)}}
+
 // ---------------------------------------------------------------- load
 function fillForms(){const n=CFG.net,m=CFG.mqtt,s=CFG.sys;
   $('n_mode').value=n.mode;$('n_ssid').value=n.ssid;$('n_pass').value='';$('n_passSet').textContent=n.passSet?'(setată)':'';$('n_pass').placeholder=n.passSet?'neschimbată':'';
   $('n_dhcp').value=n.dhcp?'1':'0';['ip','gw','mask','dns'].forEach(k=>$('n_'+k).value=n[k]||'');netVis();
   $('m_en').value=m.enabled?'1':'0';$('m_host').value=m.host;$('m_port').value=m.port;$('m_user').value=m.user;$('m_pass').value='';$('m_passSet').textContent=m.passSet?'(setată)':'';$('m_pass').placeholder=m.passSet?'neschimbată':'';
   $('m_base').value=m.base;$('m_disc').value=m.disc;$('mqName').textContent=s.name;$('mqEx').textContent=m.base+'/<id>/set';
-  $('s_name').value=s.name;$('s_host').value=s.host;$('hostPrev').textContent=s.host;$('s_admin').value='';$('s_adminSet').textContent=s.adminSet?'(setată)':'';$('s_admin').placeholder=s.adminSet?'neschimbată':'fără parolă';$('s_freq').value=s.pcaFreq;
+  $('s_name').value=s.name;$('s_host').value=s.host;$('hostPrev').textContent=s.host;$('s_admin').value='';$('s_adminSet').textContent=s.adminSet?'(setată)':'';$('s_admin').placeholder=s.adminSet?'neschimbată':'fără parolă';$('s_freq').value=s.pcaFreq;$('s_ghToken').value='';$('s_ghTokenSet').textContent=s.ghTokenSet?'(setat)':'';$('s_ghToken').placeholder=s.ghTokenSet?'neschimbat (scrie unul nou ca să-l înlocuiești)':'gol = repo public';
   $('hname').textContent=s.name;document.title=s.name}
 function renderAll(){renderInMap();renderOutMap();renderLiveDevs();renderDevTable();renderSenTable();updOutputs();renderMb()}
 async function loadCfg(){const c=await api('/api/config');SAVED=clone(c);
@@ -755,7 +804,7 @@ async function loadCfg(){const c=await api('/api/config');SAVED=clone(c);
   LISTS.forEach(k=>{if(CFG[k]===undefined)CFG[k]=clone(c[k])})
   fillForms();renderAll()}
 async function init(){try{const i=await api('/api/info');HW=i.hw;ST=i.status;INS='0'.repeat(HW.inputs.length);renderStatus();
-    await loadCfg();if(ST.setup)tab('net');wsOpen()}catch(e){toast('Nu pot încărca datele: '+e.message,1);setTimeout(init,3000)}}
+    await loadCfg();if(ST.setup)tab('net');wsOpen();ghPoll()}catch(e){toast('Nu pot încărca datele: '+e.message,1);setTimeout(init,3000)}}
 $('s_host').oninput=()=>$('hostPrev').textContent=$('s_host').value||'housemaster';
 window.onbeforeunload=e=>{if(DIRTY){e.preventDefault();return ''}};
 init();

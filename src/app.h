@@ -7,7 +7,7 @@
 #include "config.h"
 #include "logic.h"
 
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.2.0"
 
 // Command sent to the I/O task (from MQTT or the web UI)
 struct Cmd {
